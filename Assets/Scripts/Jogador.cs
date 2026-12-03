@@ -66,7 +66,7 @@ public class Jogador : Lutador
         if (Teclado.Apertou(Tecla.L)) elemento = (Elemento)(((int)elemento + 1) % 4);
         if (Teclado.Apertou(Tecla.J) && Time.time >= proxJ) Atacar(true);
         if (Teclado.Apertou(Tecla.K) && Time.time >= proxK) Atacar(false);
-        if (Teclado.Apertou(Tecla.R) && !AvatarAtivo && barraEspiritual >= barraMax) LigarAvatar();
+        if (Teclado.Apertou(Tecla.G) && !AvatarAtivo && barraEspiritual >= barraMax) LigarAvatar();
     }
 
     void Atacar(bool golpeJ)
