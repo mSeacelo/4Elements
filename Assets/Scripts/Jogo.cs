@@ -268,7 +268,7 @@ public class Jogo : MonoBehaviour
 
         if (GUI.Button(new Rect(490, 565, 300, 60), "INICIAR", sBotao)) IniciarFase(0);
         GUI.Label(new Rect(140, 640, 1000, 70),
-            "A/D ou ← → andar · W/Espaço pular · J ataque 1 · K ataque 2 · L troca elemento · R Estado Avatar (barra cheia) · ESC pausa", sPequeno);
+            "A/D ou ← → andar · W/Espaço pular · J ataque 1 · K ataque 2 · L troca elemento · G Estado Avatar (barra cheia) · ESC pausa", sPequeno);
     }
 
     void Carta(Rect r, Personagem p, string nome, string desc, string skin)
