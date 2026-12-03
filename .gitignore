@@ -1,0 +1,10 @@
+.idea/
+.vscode/
+Ferramentas
+Logs/
+Library/
+Temp/
+Obj/
+4Elements.slnx
+Assembly-CSharp.csproj
+Assembly-CSharp-Editor.csproj
