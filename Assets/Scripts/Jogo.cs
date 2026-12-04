@@ -306,7 +306,7 @@ public class Jogo : MonoBehaviour
         GUI.DrawTexture(new Rect(30, 100, 26, 26), Texture2D.whiteTexture);
         GUI.color = Color.white;
         GUI.Label(new Rect(64, 98, 420, 30), "Elemento: " + Elementos.Nome(jogador.elemento) + "   (L troca)" +
-                  (jogador.barraEspiritual >= jogador.barraMax && !jogador.AvatarAtivo ? "   R = AVATAR!" : ""), sPequeno);
+                  (jogador.barraEspiritual >= jogador.barraMax && !jogador.AvatarAtivo ? "   G = AVATAR!" : ""), sPequeno);
 
         // boss (direita)
         var f = Fases.Lista[fase];
