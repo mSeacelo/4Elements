@@ -30,7 +30,7 @@ Cada luta tem 99 s; se o tempo acabar, vence quem tiver mais vida (em %).
 | J                | ataque 1 do elemento atual                                         |
 | K                | ataque 2 do elemento atual                                         |
 | **L**            | trocar elemento (Ar → Terra → Água → Fogo), só Marcelo e Davi |
-| R                | Estado Avatar (quando a barra espiritual está cheia)              |
+| G                | Estado Avatar (quando a barra espiritual está cheia)              |
 | ESC              | pausa (M volta ao menu)                                            |
 | Enter            | confirmar nas telas                                                |
 
