@@ -1,6 +1,6 @@
 using UnityEngine;
 
-/// Boss de cada fase (Clara, Everton, Yuri, Hallison).
+/// Boss de cada fase (Yuri, Clara e Duda, Everton, Emerson, Hallison).
 /// Usa APENAS os 2 ataques do próprio elemento: J = projétil na direção do jogador;
 /// K = Tornado / Earth Spikes embaixo do jogador, ou a versão carregada (Água e Fogo).
 /// Leva dano dobrado do elemento oposto ao dele.
@@ -16,8 +16,10 @@ public class Boss : Lutador
     public float duracaoTransformacao = 1.6f;
     public bool Etapa2 { get; private set; }
     public bool Transformando { get { return Time.time < transformaAte; } }
+    /// Entrando na luta no meio da fase (parceira): cai do céu, invulnerável e sem atacar.
+    public bool Chegando { get { return Time.time < chegaAte; } }
 
-    float proxAtaque, proxDecisao, intencao, transformaAte, segundoTiroEm = -1f;
+    float proxAtaque, proxDecisao, intencao, transformaAte, chegaAte, segundoTiroEm = -1f;
     SpriteRenderer auraSR;
 
     protected override float MultRecuo { get { return Etapa2 ? 0.3f : 0.5f; } }
@@ -50,9 +52,18 @@ public class Boss : Lutador
         proxAtaque = Time.time + 1.2f;
     }
 
+    /// Entrada da parceira: cai do alto com um clarão do elemento e só começa a atacar depois.
+    public void ChegarNaLuta(float duracao)
+    {
+        chegaAte = Time.time + duracao;
+        invulneravelAte = chegaAte;
+        proxAtaque = chegaAte + 0.6f;
+        vel = Vector2.zero;
+    }
+
     public override bool ReceberDano(int dano, Elemento e, Vector2 forca, Lutador atacante)
     {
-        if (Transformando) return false;
+        if (Transformando || Chegando) return false;
         bool acertou = base.ReceberDano(dano, e, forca, atacante);
         if (acertou && !Etapa2 && vida <= vidaMax / 2)
         {
@@ -88,7 +99,7 @@ public class Boss : Lutador
         base.Update();
         AtualizarAura();
         var j = Jogo.Inst != null ? Jogo.Inst.jogador : null;
-        if (!Jogo.Rodando || Morto || j == null || j.Morto || Transformando) { if (NoChao) Mover(0f); return; }
+        if (!Jogo.Rodando || Morto || j == null || j.Morto || Transformando || Chegando) { if (NoChao) Mover(0f); return; }
 
         float dx = j.transform.position.x - transform.position.x;
         float dist = Mathf.Abs(dx);
@@ -130,7 +141,18 @@ public class Boss : Lutador
 
     void AtualizarAura()
     {
-        if (auraSR == null || !auraSR.gameObject.activeSelf) return;
+        if (auraSR == null) return;
+        if (Chegando)
+        {   // clarão de entrada
+            auraSR.gameObject.SetActive(true);
+            Color ce = Elementos.Cor(elemento);
+            ce.a = 0.6f + Mathf.Sin(Time.time * 16f) * 0.2f;
+            auraSR.color = ce;
+            auraSR.transform.localScale = Vector3.one * (3.2f + Mathf.Sin(Time.time * 16f) * 0.3f);
+            return;
+        }
+        if (!Etapa2 && auraSR.gameObject.activeSelf) auraSR.gameObject.SetActive(false);
+        if (!auraSR.gameObject.activeSelf) return;
         if (Morto) { auraSR.gameObject.SetActive(false); return; }
         Color c = Elementos.Cor(elemento);
         float pulso = Transformando ? 14f : 6f;
@@ -142,7 +164,7 @@ public class Boss : Lutador
     protected override Color CorAtual()
     {
         Color c = base.CorAtual();
-        if (Transformando && !Morto) c = Color.Lerp(Color.white, Elementos.Cor(elemento), Mathf.PingPong(Time.time * 6f, 1f));
+        if ((Transformando || Chegando) && !Morto) c = Color.Lerp(Color.white, Elementos.Cor(elemento), Mathf.PingPong(Time.time * 6f, 1f));
         else if (Etapa2 && !Morto) c = Color.Lerp(c, Elementos.Cor(elemento), 0.25f);
         return c;
     }

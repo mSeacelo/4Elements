@@ -5,17 +5,16 @@ public enum Personagem { Marcelo, Davi }
 
 /// Marcelo ou Davi. Controles:
 /// A/D ou setas = andar · W/Espaço/↑ = pular · J = ataque 1 · K = ataque 2 ·
-/// L = trocar elemento (Ar → Terra → Água → Fogo) · R = Estado Avatar (barra espiritual cheia).
+/// L = trocar elemento (Ar → Terra → Água → Fogo) · G = Estado Avatar (barra espiritual cheia).
 public class Jogador : Lutador
 {
     public Personagem personagem;
     public float barraEspiritual;
-    public float barraMax = 60f;          // barra curta: enche rápido
+    public float barraMax = 80f;          // enche cerca de 1,7x mais devagar que antes (era 60)
     public float duracaoAvatar = 10f;
     public bool AvatarAtivo { get; private set; }
 
     float proxJ, proxK;
-    SpriteRenderer auraSR;
 
     protected override bool ResisteRecuo { get { return AvatarAtivo; } }
     protected override float InvulAposDano { get { return 0.6f; } }
@@ -31,14 +30,6 @@ public class Jogador : Lutador
         else                         { nome = "Davi";    vidaMax = 90;  velocidade = 5.3f; forcaPulo = 11f; }
         // usa Resources/Personagens/<Nome> se existir; senão, o boneco padrão (Davi, por enquanto)
         Montar(Quadros(nome, "Idle_side_right").Length > 0 ? nome : "Base", Color.white, 10);
-
-        var a = new GameObject("Aura");
-        a.transform.SetParent(transform, false);
-        a.transform.localPosition = new Vector3(0f, tamanho.y * 0.5f, 0f);
-        auraSR = a.AddComponent<SpriteRenderer>();
-        auraSR.sprite = Elementos.Circulo();
-        auraSR.sortingOrder = 9;
-        a.SetActive(false);
     }
 
     protected override void Update()
@@ -58,7 +49,7 @@ public class Jogador : Lutador
         Mover(x);
 
         // olha para onde anda; parado, encara o boss
-        var b = Jogo.Inst != null ? Jogo.Inst.boss : null;
+        var b = Jogo.Inst != null ? Jogo.Inst.BossMaisPerto(transform.position.x) : null;
         if (x != 0f) Olhar((int)x);
         else if (b != null && !b.Morto) Olhar(b.transform.position.x >= transform.position.x ? 1 : -1);
 
@@ -96,40 +87,38 @@ public class Jogador : Lutador
 
     public override void AoAcertar(int dano)
     {
-        if (!AvatarAtivo) barraEspiritual = Mathf.Min(barraMax, barraEspiritual + dano * 1.5f);
+        if (!AvatarAtivo) barraEspiritual = Mathf.Min(barraMax, barraEspiritual + dano * 1.2f);   // era x1,5
     }
 
     public override bool ReceberDano(int dano, Elemento e, Vector2 forca, Lutador atacante)
     {
         bool acertou = base.ReceberDano(dano, e, forca, atacante);
         // apanhar também carrega um pouco a barra
-        if (acertou && !AvatarAtivo && !Morto) barraEspiritual = Mathf.Min(barraMax, barraEspiritual + dano * 0.6f);
+        if (acertou && !AvatarAtivo && !Morto) barraEspiritual = Mathf.Min(barraMax, barraEspiritual + dano * 0.5f);   // era x0,6
         return acertou;
     }
 
-    void LigarAvatar() { AvatarAtivo = true; auraSR.gameObject.SetActive(true); }
+    // Visual do Estado Avatar: olhos brilhando, contorno de energia, esfera de ar
+    // e os 4 elementos orbitando (EfeitoEstadoAvatar).
+    void LigarAvatar() { AvatarAtivo = true; EfeitoEstadoAvatar.Ligar(gameObject); }
 
     void DesligarAvatar()
     {
         AvatarAtivo = false;
         barraEspiritual = 0f;
-        auraSR.gameObject.SetActive(false);
+        EfeitoEstadoAvatar.Desligar(gameObject);
     }
 
     void AtualizarAvatar()
     {
         barraEspiritual -= barraMax / duracaoAvatar * Time.deltaTime;
-        Color c = Elementos.Cor((Elemento)((int)(Time.time * 4f) % 4));
-        c.a = 0.45f + Mathf.Sin(Time.time * 8f) * 0.1f;
-        auraSR.color = c;
-        auraSR.transform.localScale = Vector3.one * (2.4f + Mathf.Sin(Time.time * 8f) * 0.15f);
         if (barraEspiritual <= 0f) DesligarAvatar();
     }
 
     protected override Color CorAtual()
     {
         Color c = base.CorAtual();
-        if (AvatarAtivo && !Morto) c = Color.Lerp(c, Elementos.Cor((Elemento)((int)(Time.time * 4f) % 4)), 0.35f);
+        if (AvatarAtivo && !Morto) c = Color.Lerp(c, new Color(0.85f, 0.97f, 1f), 0.2f + Mathf.Sin(Time.time * 6f) * 0.08f);
         return c;
     }
 }
