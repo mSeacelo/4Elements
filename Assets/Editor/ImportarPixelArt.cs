@@ -4,6 +4,9 @@ using UnityEngine;
 
 public class ImportarPixelArt : AssetPostprocessor
 {
+    // Subir o número faz a Unity reimportar as imagens com as regras novas.
+    public override uint GetVersion() { return 2; }
+
     void OnPreprocessTexture()
     {
         bool personagem = assetPath.StartsWith("Assets/Resources/Personagens/");
@@ -18,5 +21,6 @@ public class ImportarPixelArt : AssetPostprocessor
         ti.textureCompression = TextureImporterCompression.Uncompressed;
         ti.mipmapEnabled = false;
         ti.alphaIsTransparency = true;
+        ti.isReadable = personagem;   // o Estado Avatar lê o quadro para achar os olhos
     }
 }
