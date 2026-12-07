@@ -109,13 +109,13 @@ public class Jogador : Lutador
     }
 
     // A manifestação luminosa acompanha o corpo durante o Estado Avatar.
-    void LigarAvatar() { AvatarAtivo = true; EfeitoEstadoAvatar.Ligar(gameObject); }
+    void LigarAvatar() { AvatarAtivo = true; EfeitoAvatarProtagonista.Ligar(gameObject); }
 
     void DesligarAvatar()
     {
         AvatarAtivo = false;
         barraEspiritual = 0f;
-        EfeitoEstadoAvatar.Desligar(gameObject);
+        EfeitoAvatarProtagonista.Desligar(gameObject);
     }
 
     void AtualizarAvatar()

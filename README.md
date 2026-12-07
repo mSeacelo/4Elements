@@ -45,5 +45,5 @@ Cada afinidade gira de forma independente entre as três variações de cada tec
 
 - Marcelo demora mais para preparar e causa mais dano. Davi e Emerson preparam golpes mais depressa. Everton resiste melhor ao dano.
 - Yuri usa Ar, Everton Terra, Emerson Água, e Clara e Duda Fogo. Duda entra à metade da vida de Clara e inicia o dueto antes da erupção marcada no chão.
-- Os protagonistas mantêm o ciclo dos quatro elementos e a rajada conjunta durante o Estado Avatar. A manifestação luminosa de Raava acompanha a pose atual.
+- Os protagonistas mantêm o ciclo dos quatro elementos e a rajada conjunta durante o Estado Avatar. O brilho nos olhos, a esfera de ar e as órbitas dos quatro elementos acompanham a pose atual.
 - Hallison usa os quatro elementos em forma humana. Ao atingir metade da vida, a luta é interrompida durante o despertar de Vaatu e depois retomada com a vida restante. A forma espiritual usa Rajada do Caos, Ruptura Espiritual, Tentáculos de Vaatu, Pulso Sombrio e Colapso Elemental.
