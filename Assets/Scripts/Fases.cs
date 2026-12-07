@@ -38,7 +38,7 @@ public static class Fases
             vida = 210, porte = new Vector2(0.78f, 2.55f), velocidade = 5.2f, intervalo = 1.5f, chanceEspecial = 0.35f, multiplicadorDano = 1.15f },
 
         new DadosFase { titulo = "Trono do Eclipse", boss = "Hallison", elemento = Elemento.Fogo,
-            vida = 240, espiritual = true, porte = new Vector2(1.18f, 3.30f), velocidade = 3.6f, intervalo = 1.3f, chanceEspecial = 0.40f, multiplicadorDano = 1.2f },
+            vida = 240, espiritual = true, porte = new Vector2(0.83f, 2.62f), velocidade = 3.6f, intervalo = 1.3f, chanceEspecial = 0.40f, multiplicadorDano = 1.2f },
     };
 
     // A tela mostra 180 px de arte a 20 PPU (9 unidades de altura). O chão fica em y = 0.

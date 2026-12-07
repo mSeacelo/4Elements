@@ -33,7 +33,7 @@ public class Jogador : Lutador
     {
         base.Update();
         if (Morto) { if (AvatarAtivo) DesligarAvatar(); return; }
-        if (AvatarAtivo) AtualizarAvatar();
+        if (AvatarAtivo && (Jogo.Inst == null || !Jogo.Inst.EmDespertar)) AtualizarAvatar();
         if (!Jogo.Rodando) { if (NoChao) Mover(0f); return; }
         Controles();
     }
@@ -81,9 +81,17 @@ public class Jogador : Lutador
 
     DadosAtaque CriarGolpe(Elemento afinidade, bool pesado)
     {
-        var golpe = Ataques.Criar(afinidade, pesado);
-        if (personagem == Personagem.Marcelo) golpe.dano += 1;
-        else golpe.preparo *= 0.88f;
+        var golpe = rotacao.Proximo(afinidade, pesado);
+        if (personagem == Personagem.Marcelo)
+        {
+            golpe.dano += pesado ? 2 : 1;
+            golpe.preparo *= 1.08f;
+        }
+        else
+        {
+            golpe.preparo *= 0.9f;
+            golpe.recuperacao *= 0.94f;
+        }
         return golpe;
     }
 
@@ -100,8 +108,7 @@ public class Jogador : Lutador
         return acertou;
     }
 
-    // Visual do Estado Avatar: olhos brilhando, contorno de energia, esfera de ar
-    // e os 4 elementos orbitando (EfeitoEstadoAvatar).
+    // A manifestação luminosa acompanha o corpo durante o Estado Avatar.
     void LigarAvatar() { AvatarAtivo = true; EfeitoEstadoAvatar.Ligar(gameObject); }
 
     void DesligarAvatar()

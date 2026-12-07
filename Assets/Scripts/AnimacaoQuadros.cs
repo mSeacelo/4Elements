@@ -32,7 +32,7 @@ public class AnimacaoQuadros : MonoBehaviour
     }
 }
 
-/// Cada linha da prancha contém as duas direções de um elemento e intensidade.
+/// A prancha da afinidade guarda as três variações de cada peso e as duas direções.
 public static class PosesDeCombate
 {
     const int Largura = 128, Altura = 224, Colunas = 8;
@@ -42,18 +42,19 @@ public static class PosesDeCombate
         new Dictionary<string, Sprite[]>();
     static Sprite marca;
 
-    public static Sprite[] Quadros(string skin, Elemento elemento, bool pesado, int direcao)
+    public static Sprite[] Quadros(string skin, Elemento elemento, bool pesado, int variante, int direcao, int formaSombria = -1)
     {
-        string chave = skin + "/" + elemento + "/" + pesado + "/" + direcao;
+        bool avatar = skin == "Davi" || skin == "Marcelo" || skin == "Hallison" || skin == "Vaatu";
+        string caminho = "Personagens/" + skin + "/Combate";
+        if (formaSombria >= 0) caminho += "_Caos";
+        else if (avatar && elemento != Elemento.Ar) caminho += "_" + elemento;
+        string chave = caminho + "/" + pesado + "/" + variante + "/" + direcao + "/" + formaSombria;
         if (sequencias.TryGetValue(chave, out var quadros)) return quadros;
-        if (!pranchas.TryGetValue(skin, out var textura))
-        {
-            textura = Resources.Load<Texture2D>("Personagens/" + skin + "/Combate");
-            pranchas[skin] = textura;
-        }
+        if (!pranchas.TryGetValue(caminho, out var textura))
+            pranchas[caminho] = textura = Resources.Load<Texture2D>(caminho);
 
-        int total = pesado ? 5 : 4;
-        int primeiro = (int)elemento * 18 + (pesado ? 8 : 0);
+        int total = pesado ? 7 : 5;
+        int primeiro = formaSombria >= 0 ? formaSombria * 2 * total : variante * 2 * total + (pesado ? 30 : 0);
         if (direcao < 0) primeiro += total;
         if (textura == null || textura.width != Colunas * Largura || textura.height < 9 * Altura)
             return sequencias[chave] = System.Array.Empty<Sprite>();

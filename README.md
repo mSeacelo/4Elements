@@ -34,9 +34,16 @@ Cada luta tem 99 s. Se o tempo acabar, vence quem tiver a maior proporção de v
 
 ## Combate
 
-- O ataque leve tem preparação curta e menor dano. O pesado tem preparação e recuperação mais longas, mais dano e efeitos próprios.
-- Marcelo causa mais dano por golpe. Davi se desloca e prepara ataques mais rápido, além de saltar mais alto.
-- Os guardiões preferem a afinidade da fase e alternam com as outras três. As fraquezas continuam ligadas à afinidade original.
-- Duda entra quando Clara chega à metade da vida. Com as duas ativas, Duda abre o dueto com uma rajada leve e Clara segue com um golpe pesado.
-- Hallison usa orbes espirituais e, na segunda etapa, ameaça o chão com uma ruptura anunciada por uma marca violeta.
-- O Estado Avatar mantém a barragem conjunta dos quatro elementos. A pose do disparo acompanha o elemento selecionado.
+Cada afinidade gira de forma independente entre as três variações de cada tecla. A preparação, a execução e a recuperação ocupam o lutador até terminar o golpe.
+
+| Elemento | L · leves | P · pesados |
+| --- | --- | --- |
+| Água | Chicote Aquático, Disparo Aquático, Corte das Correntes | Onda das Marés, Prisão de Gelo, Dragão Aquático |
+| Terra | Projétil Rochoso, Punho de Pedra, Estilhaços Terrestres | Ruptura Terrestre, Rocha Colossal, Impacto Sísmico |
+| Fogo | Punho Flamejante, Chute Incandescente, Projétil de Fogo | Erupção Flamejante, Dragão de Fogo, Turbilhão Infernal |
+| Ar | Corte de Vento, Palma dos Ventos, Chute Ascendente | Vórtice Tempestuoso, Canhão de Ar, Tempestade Circular |
+
+- Marcelo demora mais para preparar e causa mais dano. Davi e Emerson preparam golpes mais depressa. Everton resiste melhor ao dano.
+- Yuri usa Ar, Everton Terra, Emerson Água, e Clara e Duda Fogo. Duda entra à metade da vida de Clara e inicia o dueto antes da erupção marcada no chão.
+- Os protagonistas mantêm o ciclo dos quatro elementos e a rajada conjunta durante o Estado Avatar. A manifestação luminosa de Raava acompanha a pose atual.
+- Hallison usa os quatro elementos em forma humana. Ao atingir metade da vida, a luta é interrompida durante o despertar de Vaatu e depois retomada com a vida restante. A forma espiritual usa Rajada do Caos, Ruptura Espiritual, Tentáculos de Vaatu, Pulso Sombrio e Colapso Elemental.

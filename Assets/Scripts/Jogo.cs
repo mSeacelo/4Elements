@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public enum EstadoJogo { Menu, Intro, Lutando, Pausado, VitoriaFase, Derrota, Final }
+public enum EstadoJogo { Menu, Intro, Lutando, Pausado, VitoriaFase, Derrota, Final, Despertar }
 
 /// Controla o jogo inteiro: menu, as lutas, HUD e telas de vitória/derrota.
 /// Se monta sozinho ao dar Play em QUALQUER cena (não precisa montar nada no editor).
@@ -19,6 +19,8 @@ public class Jogo : MonoBehaviour
 
     const float TEMPO_LUTA = 99f;
     Camera cam;
+    float tremorAte, intensidadeTremor, aspectoArena;
+    public bool EmDespertar => estado == EstadoJogo.Despertar;
     GameObject raiz;
     CenarioAnimado cenario;
     float desde;
@@ -65,6 +67,12 @@ public class Jogo : MonoBehaviour
     void MostrarFundo(Elemento tema)
     {
         if (cenario != null) Destroy(cenario.gameObject);
+        bool ultima = estado != EstadoJogo.Menu && fase == Fases.Lista.Length - 1;
+        cam.orthographicSize = ultima ? Mathf.Max(4.5f, 4.8f / cam.aspect) : 4.5f;
+        aspectoArena = cam.aspect;
+        cam.transform.position = new Vector3(0, 2.5f, -10f);
+        intensidadeTremor = 0;
+        tremorAte = 0;
         cenario = CenarioAnimado.Criar(tema, cam);
         cenario.transform.SetParent(transform, true);
         float meiaLargura = cam.orthographicSize * cam.aspect;
@@ -117,6 +125,40 @@ public class Jogo : MonoBehaviour
     void Mudar(EstadoJogo e) { estado = e; desde = Time.unscaledTime; }
     float NoEstado { get { return Time.unscaledTime - desde; } }
 
+    public void IniciarDespertar()
+    {
+        jogador.CancelarAtaque();
+        jogador.vel = Vector2.zero;
+        foreach (var p in Projetil.Ativos.ToArray()) { p.gameObject.SetActive(false); Destroy(p.gameObject); }
+        foreach (var a in AtaqueArea.Ativas.ToArray()) { a.gameObject.SetActive(false); Destroy(a.gameObject); }
+        Mudar(EstadoJogo.Despertar);
+        TremerArena(3.4f, 0.13f);
+    }
+
+    public void TremerArena(float duracao, float intensidade)
+    {
+        tremorAte = Mathf.Max(tremorAte, Time.time + duracao);
+        intensidadeTremor = Mathf.Max(intensidadeTremor, intensidade);
+    }
+
+    void LateUpdate()
+    {
+        if (cam == null) return;
+        if (boss != null && boss.Espiritual && Mathf.Abs(cam.aspect - aspectoArena) > 0.01f)
+        {
+            aspectoArena = cam.aspect;
+            cam.orthographicSize = Mathf.Max(4.5f, (Lutador.LimiteArena + 0.5f) / aspectoArena);
+            cam.transform.position = new Vector3(0, 2.5f, -10f);
+            if (cenario != null) Destroy(cenario.gameObject);
+            cenario = CenarioAnimado.Criar(Fases.Lista[fase].elemento, cam);
+            cenario.transform.SetParent(transform, true);
+        }
+        if (Time.time >= tremorAte) intensidadeTremor = 0f;
+        float forca = intensidadeTremor * Mathf.Clamp01((tremorAte - Time.time) * 6f);
+        float t = Time.time;
+        cam.transform.position = new Vector3(Mathf.Sin(t * 66f) * forca, 2.5f + Mathf.Sin(t * 81f) * forca * 0.7f, -10f);
+    }
+
     void Update()
     {
         switch (estado)
@@ -149,6 +191,11 @@ public class Jogo : MonoBehaviour
                     Mudar(ganhou ? EstadoJogo.VitoriaFase : EstadoJogo.Derrota);
                 }
                 Separar();
+                break;
+
+            case EstadoJogo.Despertar:
+                boss.AtualizarDespertar();
+                if (!boss.Transformando) Mudar(EstadoJogo.Lutando);
                 break;
 
             case EstadoJogo.Pausado:
@@ -292,7 +339,7 @@ public class Jogo : MonoBehaviour
         switch (estado)
         {
             case EstadoJogo.Lutando:
-                DesenharAviso(largura);
+                DesenharAviso(largura, altura);
                 break;
 
             case EstadoJogo.Intro:
@@ -301,6 +348,13 @@ public class Jogo : MonoBehaviour
                     dados.Guardioes + "  ·  " + (dados.espiritual ? "Dobrador espiritual" : Elementos.Nome(dados.elemento)) +
                     "\nFraqueza: " + Elementos.Nome(Elementos.Oposto(dados.elemento)),
                     "Fase " + (fase + 1) + " de " + Fases.Lista.Length, NoEstado > 1.2f ? "LUTE!" : "");
+                break;
+
+            case EstadoJogo.Despertar:
+                float progresso = boss.ProgressoDespertar;
+                Preencher(new Rect(0, 0, largura, altura), new Color(0.10f, 0.015f, 0.04f,
+                    Mathf.Sin(progresso * Mathf.PI) * 0.72f));
+                AvisoCombate(largura, "HALLISON — AVATAR DE VAATU", "A escuridão encontrou seu Avatar.", altura);
                 break;
 
             case EstadoJogo.Pausado:
@@ -345,7 +399,7 @@ public class Jogo : MonoBehaviour
         }
     }
 
-    void DesenharAviso(float largura)
+    void DesenharAviso(float largura, float altura)
     {
         if (parceira != null && parceira.Chegando)
         {
@@ -356,25 +410,26 @@ public class Jogo : MonoBehaviour
 
         Boss transformando = boss != null && boss.Transformando ? boss : parceira;
         if (transformando != null && transformando.Transformando)
-        {
-            if (transformando.Espiritual)
-                AvisoCombate(largura, "Avatar do Eclipse", "Afaste-se da marca antes da ruptura espiritual.");
-            else
-                AvisoCombate(largura, "2ª etapa!", transformando.nome + " despertou o poder de " +
-                    Elementos.Nome(transformando.elemento) + ".");
-        }
+            AvisoCombate(largura, "2ª etapa!", transformando.nome + " despertou o poder de " +
+                Elementos.Nome(transformando.elemento) + ".");
+        else if (boss != null && boss.VaatuManifesto && boss.EmAtaque && !string.IsNullOrEmpty(boss.GolpeSombrio))
+            AvisoCombate(largura, boss.GolpeSombrio, "Antecipe o disparo ou saia da área marcada.", altura);
         else if (boss != null && boss.EmDueto)
             AvisoCombate(largura, "Dueto das gêmeas", "Duda abre a rajada. Clara lança o golpe pesado.");
     }
 
-    void AvisoCombate(float largura, string titulo, string mensagem)
+    void AvisoCombate(float largura, string titulo, string mensagem, float? alturaTela = null)
     {
         float larguraPainel = Mathf.Min(largura - 32, 520);
-        float alturaMensagem = AlturaTexto(mensagem, sMensagem, larguraPainel - 32);
-        var r = new Rect((largura - larguraPainel) * 0.5f, 160, larguraPainel, 66 + alturaMensagem);
+        float larguraTexto = larguraPainel - 32;
+        float alturaTitulo = AlturaTexto(titulo, sNomeCarta, larguraTexto);
+        float alturaMensagem = AlturaTexto(mensagem, sMensagem, larguraTexto);
+        float alturaPainel = 30 + alturaTitulo + alturaMensagem;
+        float topo = alturaTela.HasValue ? alturaTela.Value - alturaPainel - 24f : 160f;
+        var r = new Rect((largura - larguraPainel) * 0.5f, topo, larguraPainel, alturaPainel);
         Moldura(r, Borda);
-        GUI.Label(new Rect(r.x + 16, r.y + 10, r.width - 32, 40), titulo, sNomeCarta);
-        GUI.Label(new Rect(r.x + 16, r.y + 50, r.width - 32, alturaMensagem), mensagem, sMensagem);
+        GUI.Label(new Rect(r.x + 16, r.y + 10, larguraTexto, alturaTitulo), titulo, sNomeCarta);
+        GUI.Label(new Rect(r.x + 16, r.y + 16 + alturaTitulo, larguraTexto, alturaMensagem), mensagem, sMensagem);
     }
 
     Rect PainelMensagem(float largura, float altura, string titulo, string mensagem,
@@ -554,13 +609,13 @@ public class Jogo : MonoBehaviour
     {
         GUI.Label(new Rect(r.x, r.y, r.width, 23), inimigo.nome, sHudNomeDireita);
         string afinidade = inimigo.Espiritual
-            ? inimigo.Etapa2 ? "Avatar do Eclipse" : "Energia espiritual"
+            ? inimigo.Etapa2 ? "Avatar de Vaatu" : "Avatar Sombrio"
             : Elementos.Nome(inimigo.elemento) + (inimigo.Etapa2 ? "  ·  2ª etapa" : "");
         GUI.Label(new Rect(r.x, r.y + 23, r.width, 21), afinidade, sHudDetalheDireita);
 
         var barra = new Rect(r.x, r.y + 46, r.width, principal ? 12 : 8);
         Barra(barra, inimigo.vida / (float)inimigo.vidaMax,
-            inimigo.Espiritual ? new Color(0.76f, 0.42f, 0.91f) : Elementos.Cor(inimigo.elemento));
+            inimigo.Espiritual ? new Color(0.93f, 0.29f, 0.39f) : Elementos.Cor(inimigo.elemento));
         if (principal && !inimigo.Etapa2)
             Preencher(new Rect(barra.center.x - 1, barra.y, 2, barra.height), Color.white);
     }
