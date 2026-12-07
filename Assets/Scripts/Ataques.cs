@@ -51,13 +51,13 @@ public static class Ataques
         ModeloProjetil("Corte das Correntes", 6, 14f, 4.8f, 0.40f, 2.1f, 2.6f, atravessa: true),
         ModeloProjetil("Onda das Marés", 13, 7.8f, 8.4f, 0.56f, 5.8f, 4.2f, -0.25f, true),
         Area("Prisão de Gelo", 12, 2.25f, 2.1f, 2.3f, 0f, 0f, PosicaoAtaque.Alvo),
-        ModeloProjetil("Dragão Aquático", 14, 10f, 7.5f, 0.51f, 4f, 4.1f, 0.12f, true),
+        ModeloProjetil("Redemoinho das Correntes", 14, 10f, 7.5f, 0.51f, 4f, 4.1f, 0.12f, true),
 
         Area("Punho Flamejante", 6, 1.7f, 1.28f, 1.1f, 3f, 2f),
         Area("Chute Incandescente", 6, 1.85f, 1.65f, 1.25f, 2.7f, 4.3f),
         ModeloProjetil("Projétil de Fogo", 5, 16f, 5.8f, 0.32f, 2.3f, 2.2f),
         Area("Erupção Flamejante", 14, 2.65f, 2.8f, 2f, 4.5f, 5.3f),
-        ModeloProjetil("Dragão de Fogo", 15, 10f, 7.7f, 0.56f, 5.3f, 4.1f, atravessa: true),
+        ModeloProjetil("Cometa Flamejante", 15, 10f, 7.7f, 0.56f, 5.3f, 4.1f, atravessa: true),
         Area("Turbilhão Infernal", 13, 3.4f, 2.45f, 0f, 4.8f, 4.8f, PosicaoAtaque.Corpo)
     };
 

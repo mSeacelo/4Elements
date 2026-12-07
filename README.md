@@ -38,9 +38,9 @@ Cada afinidade gira de forma independente entre as três variações de cada tec
 
 | Elemento | L · leves | P · pesados |
 | --- | --- | --- |
-| Água | Chicote Aquático, Disparo Aquático, Corte das Correntes | Onda das Marés, Prisão de Gelo, Dragão Aquático |
+| Água | Chicote Aquático, Disparo Aquático, Corte das Correntes | Onda das Marés, Prisão de Gelo, Redemoinho das Correntes |
 | Terra | Projétil Rochoso, Punho de Pedra, Estilhaços Terrestres | Ruptura Terrestre, Rocha Colossal, Impacto Sísmico |
-| Fogo | Punho Flamejante, Chute Incandescente, Projétil de Fogo | Erupção Flamejante, Dragão de Fogo, Turbilhão Infernal |
+| Fogo | Punho Flamejante, Chute Incandescente, Projétil de Fogo | Erupção Flamejante, Cometa Flamejante, Turbilhão Infernal |
 | Ar | Corte de Vento, Palma dos Ventos, Chute Ascendente | Vórtice Tempestuoso, Canhão de Ar, Tempestade Circular |
 
 - Marcelo demora mais para preparar e causa mais dano. Davi e Emerson preparam golpes mais depressa. Everton resiste melhor ao dano.
