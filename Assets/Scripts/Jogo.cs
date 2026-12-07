@@ -24,7 +24,7 @@ public class Jogo : MonoBehaviour
     float desde;
     bool venceuPorTempo;
     GUIStyle sTitulo, sTexto, sPequeno, sBotao, sCentro;
-    GUIStyle sRotulo, sNomeCarta, sAcao;
+    GUIStyle sRotulo, sNomeCarta, sAcao, sHudNome, sHudNomeDireita, sHudDetalhe, sHudDetalheDireita, sTempo;
     static readonly Color Dourado = new Color(1f, 0.85f, 0.45f);
     static readonly Color Borda = new Color(0.42f, 0.32f, 0.31f);
     static readonly Color PainelEscuro = new Color(0.09f, 0.07f, 0.12f, 0.96f);
@@ -251,6 +251,11 @@ public class Jogo : MonoBehaviour
         sRotulo = new GUIStyle(sPequeno) { alignment = TextAnchor.MiddleCenter, padding = new RectOffset() };
         sNomeCarta = new GUIStyle(sRotulo) { fontSize = 28, fontStyle = FontStyle.Bold };
         sAcao = new GUIStyle(sNomeCarta) { fontSize = 21 };
+        sHudNome = new GUIStyle(sAcao) { alignment = TextAnchor.MiddleLeft };
+        sHudNomeDireita = new GUIStyle(sHudNome) { alignment = TextAnchor.MiddleRight };
+        sHudDetalhe = new GUIStyle(sRotulo) { alignment = TextAnchor.MiddleLeft };
+        sHudDetalheDireita = new GUIStyle(sHudDetalhe) { alignment = TextAnchor.MiddleRight };
+        sTempo = new GUIStyle(sTitulo) { fontSize = 36, padding = new RectOffset() };
     }
 
     void OnGUI()
@@ -259,15 +264,22 @@ public class Jogo : MonoBehaviour
         Matrix4x4 matriz = GUI.matrix;
         try
         {
+            float escala = Mathf.Min(Screen.width / 560f, Screen.height / 700f);
+            GUI.matrix = matriz * Matrix4x4.Scale(new Vector3(escala, escala, 1f));
+            float largura = Screen.width / escala;
+            float altura = Screen.height / escala;
             if (estado == EstadoJogo.Menu)
             {
-                float escala = Mathf.Min(Screen.width / 560f, Screen.height / 700f);
-                GUI.matrix = matriz * Matrix4x4.Scale(new Vector3(escala, escala, 1f));
-                Menu(Screen.width / escala, Screen.height / escala);
+                Menu(largura, altura);
                 return;
             }
 
-            GUI.matrix = matriz * Matrix4x4.Scale(new Vector3(Screen.width / 1280f, Screen.height / 720f, 1f));
+            HUD(largura);
+            float escalaFaixa = Mathf.Min(Screen.width / 1280f, Screen.height / 720f);
+            var origemFaixa = new Vector3((Screen.width - 1280f * escalaFaixa) * 0.5f,
+                                          (Screen.height - 720f * escalaFaixa) * 0.5f, 0f);
+            GUI.matrix = matriz * Matrix4x4.TRS(origemFaixa, Quaternion.identity,
+                new Vector3(escalaFaixa, escalaFaixa, 1f));
             DesenharLuta();
         }
         finally
@@ -278,7 +290,6 @@ public class Jogo : MonoBehaviour
 
     void DesenharLuta()
     {
-        HUD();
         if (estado == EstadoJogo.Lutando && parceira != null && parceira.Chegando)
         {
             Faixa(280, 120);
@@ -427,50 +438,69 @@ public class Jogo : MonoBehaviour
         GUI.color = anterior;
     }
 
-    void HUD()
+    void HUD(float largura)
     {
         if (jogador == null || boss == null) return;
-        // jogador (esquerda)
-        GUI.Label(new Rect(30, 18, 400, 30), jogador.nome + (jogador.AvatarAtivo ? "  — ESTADO AVATAR" : ""), sTexto);
-        Barra(new Rect(30, 50, 420, 26), jogador.vida / (float)jogador.vidaMax, new Color(0.85f, 0.15f, 0.2f));
-        Barra(new Rect(30, 80, 250, 12), jogador.barraEspiritual / jogador.barraMax,
-              jogador.barraEspiritual >= jogador.barraMax ? Color.Lerp(Color.cyan, Color.white, Mathf.PingPong(Time.unscaledTime * 3f, 1f)) : new Color(0.4f, 0.8f, 1f));
-        GUI.color = Elementos.Cor(jogador.elemento);
-        GUI.DrawTexture(new Rect(30, 100, 26, 26), Texture2D.whiteTexture);
-        GUI.color = Color.white;
-        GUI.Label(new Rect(64, 98, 420, 30), "Elemento: " + Elementos.Nome(jogador.elemento) + "   (L troca)" +
-                  (jogador.barraEspiritual >= jogador.barraMax && !jogador.AvatarAtivo ? "   G = AVATAR!" : ""), sPequeno);
 
-        // boss (direita)
-        var f = Fases.Lista[fase];
-        var dir = new GUIStyle(sTexto) { alignment = TextAnchor.UpperRight };
-        GUI.Label(new Rect(830, 18, 420, 30), boss.nome + " · " + Elementos.Nome(boss.elemento) + (boss.Etapa2 ? " · 2ª ETAPA" : ""), dir);
-        Barra(new Rect(830, 50, 420, 26), boss.vida / (float)boss.vidaMax, Elementos.Cor(f.elemento) * 0.85f + new Color(0, 0, 0, 1));
-        if (!boss.Etapa2)   // marca onde começa a segunda etapa (e a entrada da parceira)
-        {
-            GUI.color = Color.white;
-            GUI.DrawTexture(new Rect(830 + 210 - 1, 46, 3, 34), Texture2D.whiteTexture);
-        }
+        const float margem = 16f;
+        const float larguraTempo = 84f;
+        float centro = largura * 0.5f;
+        float larguraPainel = Mathf.Min(380f, (largura - larguraTempo) * 0.5f - 2 * margem);
+        float recuo = Mathf.Max(margem, (largura - 1440f) * 0.5f);
+        var painelJogador = new Rect(recuo, margem, larguraPainel, 128);
+        var painelBoss = new Rect(largura - recuo - larguraPainel, margem, larguraPainel, parceira != null ? 132 : 76);
+        var painelTempo = new Rect(centro - larguraTempo * 0.5f, margem, larguraTempo, 76);
+        Moldura(painelJogador, Borda);
+        Moldura(painelBoss, Borda);
+        Moldura(painelTempo, Borda);
+
+        DesenharHudJogador(painelJogador);
+        DesenharHudBoss(boss, new Rect(painelBoss.x + 10, painelBoss.y + 6, painelBoss.width - 20, 60), true);
         if (parceira != null)
-        {
-            GUI.Label(new Rect(830, 84, 420, 30), parceira.nome + " · " + Elementos.Nome(parceira.elemento) + (parceira.Etapa2 ? " · 2ª ETAPA" : ""), dir);
-            Barra(new Rect(1000, 116, 250, 14), parceira.vida / (float)parceira.vidaMax, Elementos.Cor(parceira.elemento) * 0.7f + new Color(0, 0, 0, 1));
-        }
+            DesenharHudBoss(parceira, new Rect(painelBoss.x + 10, painelBoss.y + 70, painelBoss.width - 20, 54), false);
 
-        // centro: tempo e fase
-        GUI.Label(new Rect(565, 12, 150, 60), Mathf.CeilToInt(Mathf.Max(0f, tempoLuta)).ToString(), sTitulo);
-        GUI.Label(new Rect(490, 68, 300, 30), "Fase " + (fase + 1) + " / " + Fases.Lista.Length, new GUIStyle(sPequeno) { alignment = TextAnchor.MiddleCenter });
+        GUI.Label(new Rect(painelTempo.x, painelTempo.y + 3, larguraTempo, 44),
+            Mathf.CeilToInt(Mathf.Max(0f, tempoLuta)).ToString(), sTempo);
+        GUI.Label(new Rect(painelTempo.x, painelTempo.y + 47, larguraTempo, 22),
+            "Fase " + (fase + 1) + "/" + Fases.Lista.Length, sRotulo);
     }
 
-    void Barra(Rect r, float v, Color cor)
+    void DesenharHudJogador(Rect r)
     {
-        GUI.color = new Color(0f, 0f, 0f, 0.7f);
-        GUI.DrawTexture(new Rect(r.x - 3, r.y - 3, r.width + 6, r.height + 6), Texture2D.whiteTexture);
-        GUI.color = new Color(0.25f, 0.25f, 0.25f, 1f);
-        GUI.DrawTexture(r, Texture2D.whiteTexture);
-        GUI.color = cor;
-        GUI.DrawTexture(new Rect(r.x, r.y, r.width * Mathf.Clamp01(v), r.height), Texture2D.whiteTexture);
-        GUI.color = Color.white;
+        float x = r.x + 10;
+        float largura = r.width - 20;
+        bool energiaCheia = jogador.barraEspiritual >= jogador.barraMax;
+        GUI.Label(new Rect(x, r.y + 6, largura, 24), jogador.nome, sHudNome);
+        Barra(new Rect(x, r.y + 33, largura, 12), jogador.vida / (float)jogador.vidaMax, new Color(0.93f, 0.27f, 0.3f));
+        GUI.Label(new Rect(x, r.y + 50, largura, 22), "Energia espiritual", sHudDetalhe);
+        Barra(new Rect(x, r.y + 73, largura, 8), jogador.barraEspiritual / jogador.barraMax,
+            energiaCheia ? Color.cyan : new Color(0.4f, 0.8f, 1f));
+        Preencher(new Rect(x, r.y + 89, 12, 12), Elementos.Cor(jogador.elemento));
+        GUI.Label(new Rect(x + 19, r.y + 84, largura - 19, 22),
+            Elementos.Nome(jogador.elemento) + "  ·  L troca", sHudDetalhe);
+        if (jogador.AvatarAtivo || energiaCheia)
+            GUI.Label(new Rect(x, r.y + 104, largura, 21),
+                jogador.AvatarAtivo ? "Estado Avatar ativo" : "G  Ativar Estado Avatar", sHudDetalhe);
+    }
+
+    void DesenharHudBoss(Boss inimigo, Rect r, bool principal)
+    {
+        GUI.Label(new Rect(r.x, r.y, r.width, 23), inimigo.nome, sHudNomeDireita);
+        GUI.Label(new Rect(r.x, r.y + 23, r.width, 21),
+            Elementos.Nome(inimigo.elemento) + (inimigo.Etapa2 ? "  ·  2ª etapa" : ""), sHudDetalheDireita);
+
+        var barra = new Rect(r.x, r.y + 46, r.width, principal ? 12 : 8);
+        Barra(barra, inimigo.vida / (float)inimigo.vidaMax, Elementos.Cor(inimigo.elemento));
+        if (principal && !inimigo.Etapa2)
+            Preencher(new Rect(barra.center.x - 1, barra.y, 2, barra.height), Color.white);
+    }
+
+    static void Barra(Rect r, float valor, Color cor)
+    {
+        Preencher(r, new Color(0.26f, 0.23f, 0.29f));
+        float largura = r.width * Mathf.Clamp01(valor);
+        if (largura > 0f)
+            Preencher(new Rect(r.x, r.y, largura, r.height), cor);
     }
 
     void Faixa(float y, float h)
