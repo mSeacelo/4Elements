@@ -5,6 +5,8 @@ public class DadosFase
     public string titulo, boss;
     public Elemento elemento;
     public int vida;
+    public Vector2 porte = new Vector2(0.8f, 2.15f);
+    public bool espiritual;
     public float velocidade, intervalo, chanceEspecial, multiplicadorDano;
 
     // Fase dupla: a parceira entra na luta quando a boss principal chega à metade da vida.
@@ -26,17 +28,17 @@ public static class Fases
 
         // Gêmeas do Fogo: a Duda só aparece quando a Clara fica com metade da vida.
         new DadosFase { titulo = "Ninho das Gêmeas", boss = "Clara", elemento = Elemento.Fogo,
-            vida = 150, velocidade = 3.5f, intervalo = 1.8f, chanceEspecial = 0.28f, multiplicadorDano = 1.05f,
+            vida = 150, porte = new Vector2(0.8f, 2.10f), velocidade = 3.5f, intervalo = 1.8f, chanceEspecial = 0.28f, multiplicadorDano = 1.05f,
             parceira = "Duda", vidaParceira = 110, intervaloParceira = 2.3f },
 
         new DadosFase { titulo = "Cripta de Pedra", boss = "Everton", elemento = Elemento.Terra,
-            vida = 180, velocidade = 3.0f, intervalo = 1.7f, chanceEspecial = 0.30f, multiplicadorDano = 1.1f },
+            vida = 180, porte = new Vector2(1.16f, 2.55f), velocidade = 3.0f, intervalo = 1.7f, chanceEspecial = 0.30f, multiplicadorDano = 1.1f },
 
         new DadosFase { titulo = "Santuário das Marés", boss = "Emerson", elemento = Elemento.Agua,
-            vida = 210, velocidade = 3.6f, intervalo = 1.5f, chanceEspecial = 0.35f, multiplicadorDano = 1.15f },
+            vida = 210, porte = new Vector2(0.78f, 2.55f), velocidade = 5.2f, intervalo = 1.5f, chanceEspecial = 0.35f, multiplicadorDano = 1.15f },
 
-        new DadosFase { titulo = "Trono em Chamas", boss = "Hallison", elemento = Elemento.Fogo,
-            vida = 240, velocidade = 3.8f, intervalo = 1.3f, chanceEspecial = 0.40f, multiplicadorDano = 1.2f },
+        new DadosFase { titulo = "Trono do Eclipse", boss = "Hallison", elemento = Elemento.Fogo,
+            vida = 240, espiritual = true, porte = new Vector2(1.18f, 3.30f), velocidade = 3.6f, intervalo = 1.3f, chanceEspecial = 0.40f, multiplicadorDano = 1.2f },
     };
 
     // A tela mostra 180 px de arte a 20 PPU (9 unidades de altura). O chão fica em y = 0.
@@ -48,7 +50,7 @@ public static class Fases
         return new DadosFase
         {
             titulo = f.titulo, boss = f.parceira, elemento = f.elemento,
-            vida = f.vidaParceira, velocidade = f.velocidade * 1.05f, intervalo = f.intervaloParceira,
+            vida = f.vidaParceira, porte = f.porte, velocidade = f.velocidade * 1.05f, intervalo = f.intervaloParceira,
             chanceEspecial = f.chanceEspecial, multiplicadorDano = f.multiplicadorDano
         };
     }

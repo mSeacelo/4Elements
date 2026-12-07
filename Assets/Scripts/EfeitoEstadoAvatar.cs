@@ -266,12 +266,11 @@ public class EfeitoEstadoAvatar : MonoBehaviour
             {
                 var r = sp.textureRect;
                 int w = (int)r.width, h = (int)r.height;
-                var px = tex.GetPixels32();
-                int tw = tex.width;
+                var px = tex.GetPixels((int)r.x, (int)r.y, w, h);
                 int x0 = w, y0 = h, x1 = -1, y1 = -1;
                 for (int y = 0; y < h; y++)
                     for (int x = 0; x < w; x++)
-                        if (px[((int)r.y + y) * tw + (int)r.x + x].a > 100)
+                        if (px[y * w + x].a > 0.39f)
                         {
                             if (x < x0) x0 = x; if (x > x1) x1 = x;
                             if (y < y0) y0 = y; if (y > y1) y1 = y;
@@ -283,7 +282,7 @@ public class EfeitoEstadoAvatar : MonoBehaviour
                     double soma = 0; int n = 0;
                     for (int y = ya; y <= yb; y++)
                         for (int x = 0; x < w; x++)
-                            if (px[((int)r.y + y) * tw + (int)r.x + x].a > 100) { soma += x; n++; }
+                            if (px[y * w + x].a > 0.39f) { soma += x; n++; }
                     // textureRect pode estar recortado (tight); a posição volta ao espaço do rect completo
                     float offX = sp.textureRectOffset.x, offY = sp.textureRectOffset.y;
                     info.ok = true;

@@ -4,7 +4,7 @@ using UnityEngine;
 
 public enum TipoAtaque { Projetil, Area }
 
-/// Dados de um ataque elemental. J = ataque 1, K = ataque 2.
+/// Dados de um ataque elemental, incluindo a duração da preparação e da recuperação.
 /// Os quadros ficam em Assets/Resources/Efeitos/<pasta>/001.png, 002.png...
 public class DadosAtaque
 {
@@ -14,6 +14,9 @@ public class DadosAtaque
     public float escala = 2.6f;         // tamanho do efeito na cena (quadro de 64 px a 100 PPU)
     public float fps = 12f;
     public float recarga = 0.4f;
+    public float preparo = 0.12f, recuperacao = 0.16f;
+    public bool pesado, espiritual;
+    public Elemento elemento;
 
     // Projétil: quadros [0, quadrosViagem) repetem enquanto voa; o resto é o impacto.
     public int quadrosViagem = 5;
@@ -45,8 +48,21 @@ public static class Ataques
         return s;
     }
 
-    /// J = ataque 1 do elemento (projétil).
-    public static DadosAtaque J(Elemento e)
+    public static DadosAtaque Criar(Elemento elemento, bool pesado, bool espiritual = false)
+    {
+        DadosAtaque golpe = espiritual ? Espiritual(pesado) : pesado ? Pesado(elemento) : Leve(elemento);
+        golpe.elemento = elemento;
+        golpe.pesado = pesado;
+        golpe.espiritual = espiritual;
+        if (pesado)
+        {
+            golpe.preparo = espiritual ? 0.72f : 0.42f;
+            golpe.recuperacao = 0.30f;
+        }
+        return golpe;
+    }
+
+    static DadosAtaque Leve(Elemento e)
     {
         switch (e)
         {
@@ -57,33 +73,45 @@ public static class Ataques
         }
     }
 
-    /// K = ataque 2 do elemento. Água e Fogo usam a versão carregada (maior e mais forte) da mesma animação.
-    public static DadosAtaque K(Elemento e)
+    static DadosAtaque Pesado(Elemento e)
     {
         switch (e)
         {
-            case Elemento.Ar:    return new DadosAtaque { pasta = "Ar_Tornado", tipo = TipoAtaque.Area, dano = 6, escala = 3f, distancia = 2f, ativoDe = 0, ativoAte = 6, tamanhoArea = new Vector2(1.2f, 2f), forcaArea = new Vector2(3f, 9f), recarga = 1f };
+            case Elemento.Ar:    return new DadosAtaque { pasta = "Ar_Tornado", tipo = TipoAtaque.Area, dano = 9, escala = 3.5f, distancia = 2f, ativoDe = 0, ativoAte = 6, tamanhoArea = new Vector2(1.2f, 2f), forcaArea = new Vector2(3f, 9f), recarga = 1f };
             case Elemento.Terra: return new DadosAtaque { pasta = "Terra_EarthSpikes", tipo = TipoAtaque.Area, dano = 11, escala = 3f, distancia = 2.2f, ativoDe = 2, ativoAte = 6, tamanhoArea = new Vector2(1.8f, 1.2f), forcaArea = new Vector2(2f, 7f), recarga = 1.1f };
-            case Elemento.Agua:  return new DadosAtaque { pasta = "Agua_Water", tipo = TipoAtaque.Projetil, dano = 8, escala = 4f, velocidade = 7f, empurrao = 3f, atravessa = true, raio = 0.6f, recarga = 0.9f };
-            default:             return new DadosAtaque { pasta = "Fogo_FireBall", tipo = TipoAtaque.Projetil, dano = 13, escala = 4f, velocidade = 9f, empurrao = 5f, raio = 0.6f, recarga = 1f };
+            case Elemento.Agua:  return new DadosAtaque { pasta = "Agua_Mare", tipo = TipoAtaque.Projetil, dano = 10, quadrosViagem = 6, escala = 4f, velocidade = 7f, empurrao = 3f, atravessa = true, raio = 0.6f, recarga = 0.9f };
+            default:             return new DadosAtaque { pasta = "Fogo_Fornalha", tipo = TipoAtaque.Projetil, dano = 13, quadrosViagem = 6, escala = 4f, velocidade = 9f, empurrao = 5f, raio = 0.6f, recarga = 1f };
         }
     }
 
-    /// Lança o ataque de 'dono' para a direção em que ele olha.
-    /// alvoArea (opcional) = x no chão onde um ataque de área surge (o boss usa embaixo do jogador).
-    public static void Lancar(DadosAtaque d, Elemento e, Lutador dono, float? alvoArea = null)
+    static DadosAtaque Espiritual(bool pesado)
     {
-        int dir = dono.Direcao;
+        if (!pesado)
+            return new DadosAtaque { pasta = "Espirito_Orbe", tipo = TipoAtaque.Projetil, dano = 7,
+                escala = 3.1f, velocidade = 12f, atravessa = true, quadrosViagem = 6, recarga = 0.6f };
+
+        return new DadosAtaque { pasta = "Espirito_Eclipse", tipo = TipoAtaque.Area, dano = 16,
+            escala = 4.5f, distancia = 2.8f, ativoDe = 2, ativoAte = 6, fps = 13,
+            tamanhoArea = new Vector2(2.1f, 3f), forcaArea = new Vector2(4f, 8f), recarga = 1.3f };
+    }
+
+    public static float AlvoNoChao(float x)
+    {
+        float limite = Mathf.Max(0f, Lutador.LimiteArena - 0.5f);
+        return Mathf.Clamp(x, -limite, limite);
+    }
+
+    public static void Lancar(DadosAtaque d, Lutador dono, int dir, float? alvoArea)
+    {
         if (d.tipo == TipoAtaque.Projetil)
         {
-            Vector2 pos = dono.Centro + new Vector2(dir * 0.7f, d.alturaDisparo);
-            Projetil.Criar(d, e, dono, pos, dir);
+            Vector2 pos = dono.Centro + new Vector2(dir * dono.OrigemGolpe, d.alturaDisparo);
+            Projetil.Criar(d, d.elemento, dono, pos, dir);
         }
         else
         {
             float x = alvoArea ?? dono.transform.position.x + dir * d.distancia;
-            x = Mathf.Clamp(x, -Lutador.LimiteArena + 0.5f, Lutador.LimiteArena - 0.5f);
-            AtaqueArea.Criar(d, e, dono, x, dir);
+            AtaqueArea.Criar(d, d.elemento, dono, AlvoNoChao(x), dir);
         }
     }
 }

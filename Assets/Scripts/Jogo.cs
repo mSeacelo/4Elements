@@ -298,7 +298,7 @@ public class Jogo : MonoBehaviour
             case EstadoJogo.Intro:
                 var dados = Fases.Lista[fase];
                 PainelMensagem(largura, altura, dados.titulo,
-                    dados.Guardioes + "  ·  " + Elementos.Nome(dados.elemento) +
+                    dados.Guardioes + "  ·  " + (dados.espiritual ? "Dobrador espiritual" : Elementos.Nome(dados.elemento)) +
                     "\nFraqueza: " + Elementos.Nome(Elementos.Oposto(dados.elemento)),
                     "Fase " + (fase + 1) + " de " + Fases.Lista.Length, NoEstado > 1.2f ? "LUTE!" : "");
                 break;
@@ -356,8 +356,15 @@ public class Jogo : MonoBehaviour
 
         Boss transformando = boss != null && boss.Transformando ? boss : parceira;
         if (transformando != null && transformando.Transformando)
-            AvisoCombate(largura, "2ª etapa!", transformando.nome + " despertou o poder de " +
-                Elementos.Nome(transformando.elemento) + ".");
+        {
+            if (transformando.Espiritual)
+                AvisoCombate(largura, "Avatar do Eclipse", "Afaste-se da marca antes da ruptura espiritual.");
+            else
+                AvisoCombate(largura, "2ª etapa!", transformando.nome + " despertou o poder de " +
+                    Elementos.Nome(transformando.elemento) + ".");
+        }
+        else if (boss != null && boss.EmDueto)
+            AvisoCombate(largura, "Dueto das gêmeas", "Duda abre a rajada. Clara lança o golpe pesado.");
     }
 
     void AvisoCombate(float largura, string titulo, string mensagem)
@@ -430,9 +437,9 @@ public class Jogo : MonoBehaviour
         const float espacoCartas = 16f;
         float larguraCarta = (larguraConteudo - espacoCartas) * 0.5f;
         Carta(new Rect(esquerda, topo + 156, larguraCarta, 312), Personagem.Marcelo, "Marcelo",
-              "100 de vida", "Estilo equilibrado", "Marcelo", "1");
+              "100 de vida", "Forte e mais lento", "Marcelo", "1");
         Carta(new Rect(centro + espacoCartas * 0.5f, topo + 156, larguraCarta, 312), Personagem.Davi, "Davi",
-              "90 de vida", "Mais veloz · Salto alto",
+              "90 de vida", "Baixo e ágil",
               Lutador.Quadros("Davi", "Idle_front").Length > 0 ? "Davi" : "Base", "2");
 
         if (BotaoInterface(new Rect(centro - 140, topo + 484, 280, 52), "Iniciar  ·  Enter"))
@@ -442,7 +449,7 @@ public class Jogo : MonoBehaviour
         GUI.Label(new Rect(esquerda + 12, topo + 562, larguraConteudo - 24, 26),
             "A/D ou ← →  Mover    ·    W/Espaço  Pular", sRotulo);
         GUI.Label(new Rect(esquerda + 12, topo + 590, larguraConteudo - 24, 26),
-            "J / K  Atacar    ·    L  Trocar elemento    ·    Esc  Pausar", sRotulo);
+            "L  Leve    ·    P  Pesado    ·    E  Elemento    ·    Esc  Pausa", sRotulo);
         GUI.Label(new Rect(esquerda + 12, topo + 618, larguraConteudo - 24, 26),
             "G  Estado Avatar com a barra cheia", sRotulo);
     }
@@ -460,9 +467,9 @@ public class Jogo : MonoBehaviour
         if (quadros.Length > 0)
         {
             var sprite = quadros[(int)(Time.unscaledTime * 7f) % quadros.Length];
-            // O retrato mantém a proporção do recorte original de 128 por 160 pixels.
-            GUI.DrawTextureWithTexCoords(new Rect(r.center.x - 64, r.y + 20, 128, 160),
-                sprite.texture, new Rect(0.25f, 0.25f, 0.5f, 0.625f));
+            // Recorte de 128 × 192 px com o mesmo enquadramento para os dois portes.
+            GUI.DrawTextureWithTexCoords(new Rect(r.center.x - 56, r.y + 15, 112, 168),
+                sprite.texture, new Rect(0.25f, 0.25f, 0.5f, 0.75f));
         }
 
         GUI.Label(new Rect(r.x + 10, r.y + 192, r.width - 20, 35), nome, sNomeCarta);
@@ -537,7 +544,7 @@ public class Jogo : MonoBehaviour
             energiaCheia ? Color.cyan : new Color(0.4f, 0.8f, 1f));
         Preencher(new Rect(x, r.y + 89, 12, 12), Elementos.Cor(jogador.elemento));
         GUI.Label(new Rect(x + 19, r.y + 84, largura - 19, 22),
-            Elementos.Nome(jogador.elemento) + "  ·  L troca", sHudDetalhe);
+            Elementos.Nome(jogador.elemento) + "  ·  E troca", sHudDetalhe);
         if (jogador.AvatarAtivo || energiaCheia)
             GUI.Label(new Rect(x, r.y + 104, largura, 21),
                 jogador.AvatarAtivo ? "Estado Avatar ativo" : "G  Ativar Avatar", sHudDetalhe);
@@ -546,11 +553,14 @@ public class Jogo : MonoBehaviour
     void DesenharHudBoss(Boss inimigo, Rect r, bool principal)
     {
         GUI.Label(new Rect(r.x, r.y, r.width, 23), inimigo.nome, sHudNomeDireita);
-        GUI.Label(new Rect(r.x, r.y + 23, r.width, 21),
-            Elementos.Nome(inimigo.elemento) + (inimigo.Etapa2 ? "  ·  2ª etapa" : ""), sHudDetalheDireita);
+        string afinidade = inimigo.Espiritual
+            ? inimigo.Etapa2 ? "Avatar do Eclipse" : "Energia espiritual"
+            : Elementos.Nome(inimigo.elemento) + (inimigo.Etapa2 ? "  ·  2ª etapa" : "");
+        GUI.Label(new Rect(r.x, r.y + 23, r.width, 21), afinidade, sHudDetalheDireita);
 
         var barra = new Rect(r.x, r.y + 46, r.width, principal ? 12 : 8);
-        Barra(barra, inimigo.vida / (float)inimigo.vidaMax, Elementos.Cor(inimigo.elemento));
+        Barra(barra, inimigo.vida / (float)inimigo.vidaMax,
+            inimigo.Espiritual ? new Color(0.76f, 0.42f, 0.91f) : Elementos.Cor(inimigo.elemento));
         if (principal && !inimigo.Etapa2)
             Preencher(new Rect(barra.center.x - 1, barra.y, 2, barra.height), Color.white);
     }

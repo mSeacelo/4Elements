@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 #endif
 
-public enum Tecla { Esquerda, Direita, Cima, A, D, W, Espaco, J, K, L, G, Enter, Esc, M, Um, Dois }
+public enum Tecla { Esquerda, Direita, Cima, A, D, W, Espaco, E, L, P, G, Enter, Esc, M, Um, Dois }
 
 /// Lê o teclado tanto com o Input Manager antigo quanto com o Input System novo (padrão da Unity 6),
 /// então o jogo roda sem mexer em Project Settings.
@@ -21,8 +21,8 @@ public static class Teclado
             case Tecla.D:        return KeyCode.D;
             case Tecla.W:        return KeyCode.W;
             case Tecla.Espaco:   return KeyCode.Space;
-            case Tecla.J:        return KeyCode.J;
-            case Tecla.K:        return KeyCode.K;
+            case Tecla.E:        return KeyCode.E;
+            case Tecla.P:        return KeyCode.P;
             case Tecla.L:        return KeyCode.L;
             case Tecla.G:        return KeyCode.G;
             case Tecla.Enter:    return KeyCode.Return;
@@ -53,8 +53,8 @@ public static class Teclado
             case Tecla.D:        return Key.D;
             case Tecla.W:        return Key.W;
             case Tecla.Espaco:   return Key.Space;
-            case Tecla.J:        return Key.J;
-            case Tecla.K:        return Key.K;
+            case Tecla.E:        return Key.E;
+            case Tecla.P:        return Key.P;
             case Tecla.L:        return Key.L;
             case Tecla.G:        return Key.G;
             case Tecla.Enter:    return Key.Enter;

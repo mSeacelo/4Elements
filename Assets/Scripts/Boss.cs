@@ -1,11 +1,7 @@
 using UnityEngine;
 
 /// Boss de cada fase (Yuri, Clara e Duda, Everton, Emerson, Hallison).
-/// Usa APENAS os 2 ataques do próprio elemento: J = projétil na direção do jogador;
-/// K = Tornado / Earth Spikes embaixo do jogador, ou a versão carregada (Água e Fogo).
-/// Leva dano dobrado do elemento oposto ao dele.
-/// SEGUNDA ETAPA: com metade da vida, se transforma (fica invulnerável por um instante, ganha aura e cresce)
-/// e passa a atacar mais rápido, usar mais o especial, andar mais rápido e disparar o J em rajada dupla.
+/// Prefere seu elemento, alterna com os demais e mantém a fraqueza da fase.
 public class Boss : Lutador
 {
     public float intervaloAtaque = 1.8f;
@@ -14,20 +10,26 @@ public class Boss : Lutador
 
     [Header("Segunda etapa")]
     public float duracaoTransformacao = 1.6f;
+    public bool Espiritual { get; private set; }
+    public bool EmDueto => EmAtaque && Time.time < duetoAte;
     public bool Etapa2 { get; private set; }
     public bool Transformando { get { return Time.time < transformaAte; } }
     /// Entrando na luta no meio da fase (parceira): cai do céu, invulnerável e sem atacar.
     public bool Chegando { get { return Time.time < chegaAte; } }
 
-    float proxAtaque, proxDecisao, intencao, transformaAte, chegaAte, segundoTiroEm = -1f;
+    float proxAtaque, proxDecisao, intencao, transformaAte, chegaAte, proxDueto, duetoAte;
+    int golpes, rodadaElemental;
     SpriteRenderer auraSR;
 
+    protected override float EscalaVisual => Espiritual ? 1.27f : 1f;
     protected override float MultRecuo { get { return Etapa2 ? 0.3f : 0.5f; } }
 
     public void Iniciar(DadosFase f)
     {
         nome = f.boss;
         time = 1;
+        Espiritual = f.espiritual;
+        tamanho = f.porte;
         usa4Elementos = false;
         elemento = f.elemento;
         vidaMax = f.vida;
@@ -45,11 +47,13 @@ public class Boss : Lutador
         a.transform.SetParent(transform, false);
         a.transform.localPosition = new Vector3(0f, tamanho.y * 0.5f, 0f);
         auraSR = a.AddComponent<SpriteRenderer>();
-        auraSR.sprite = Elementos.Circulo();
+        var selos = Espiritual ? Ataques.Quadros("Espirito_Selo") : System.Array.Empty<Sprite>();
+        auraSR.sprite = selos.Length > 0 ? selos[0] : Elementos.Circulo();
         auraSR.sortingOrder = 8;
-        a.SetActive(false);
+        a.SetActive(Espiritual);
 
         proxAtaque = Time.time + 1.2f;
+        proxDueto = Time.time + 4.5f;
     }
 
     /// Entrada da parceira: cai do alto com um clarão do elemento e só começa a atacar depois.
@@ -75,6 +79,7 @@ public class Boss : Lutador
 
     void IniciarEtapa2()
     {
+        CancelarAtaque();
         Etapa2 = true;
         transformaAte = Time.time + duracaoTransformacao;
         invulneravelAte = transformaAte;
@@ -116,27 +121,53 @@ public class Boss : Lutador
         Esquivar();
         Mover(intencao);
 
-        // rajada dupla da segunda etapa
-        if (segundoTiroEm > 0f && Time.time >= segundoTiroEm && !Atordoado)
-        {
-            segundoTiroEm = -1f;
-            var d2 = Ataques.J(elemento);
-            d2.dano = Mathf.Max(1, Mathf.RoundToInt(d2.dano * multiplicadorDano));
-            Golpear();
-            Ataques.Lancar(d2, elemento, this);
-        }
+        if (TentarDueto(j) || Time.time < proxAtaque || !PodeAtacar) return;
 
-        if (Time.time >= proxAtaque && !Atordoado)
+        bool pesado = Random.value < chanceEspecial;
+        // A cada terceiro golpe, percorre uma afinidade alternativa.
+        Elemento ataqueElemento = golpes % 3 == 2 ? ProximoElemento() : elemento;
+        bool espiritual = Espiritual && (Etapa2 ? golpes % 2 == 0 : golpes % 4 == 0);
+        if (espiritual) pesado = Etapa2 || pesado;
+        var golpe = CriarGolpe(ataqueElemento, pesado, espiritual);
+        if (PrepararAtaque(golpe, j.transform.position.x))
         {
-            bool especial = Random.value < chanceEspecial;
-            var d = especial ? Ataques.K(elemento) : Ataques.J(elemento);
-            d.dano = Mathf.Max(1, Mathf.RoundToInt(d.dano * multiplicadorDano));
-            Golpear();
-            if (d.tipo == TipoAtaque.Area) Ataques.Lancar(d, elemento, this, j.transform.position.x);
-            else Ataques.Lancar(d, elemento, this);
-            if (Etapa2 && !especial) segundoTiroEm = Time.time + 0.3f;
-            proxAtaque = Time.time + intervaloAtaque + d.recarga * 0.5f + Random.Range(0f, 0.6f);
+            golpes++;
+            proxAtaque = Time.time + intervaloAtaque + golpe.preparo + Random.Range(0f, 0.4f);
         }
+    }
+
+    Elemento ProximoElemento()
+    {
+        rodadaElemental = rodadaElemental % 3 + 1;
+        return (Elemento)(((int)elemento + rodadaElemental) % 4);
+    }
+
+    DadosAtaque CriarGolpe(Elemento afinidade, bool pesado, bool espiritual = false)
+    {
+        var golpe = Ataques.Criar(afinidade, pesado, espiritual);
+        golpe.dano = Mathf.Max(1, Mathf.RoundToInt(golpe.dano * multiplicadorDano));
+        return golpe;
+    }
+
+    bool TentarDueto(Jogador alvo)
+    {
+        if (nome != "Clara" || Time.time < proxDueto) return false;
+        Boss gemea = Jogo.Inst.parceira;
+        if (gemea == null || gemea.Morto || gemea.Chegando || gemea.Transformando) return false;
+        if (!PodeAtacar || !gemea.PodeAtacar) return true;
+
+        var chama = CriarGolpe(Elemento.Fogo, true);
+        var faisca = gemea.CriarGolpe(Elemento.Fogo, false);
+        faisca.preparo = 0.24f;
+        faisca.alturaDisparo += 0.25f;
+        PrepararAtaque(chama);
+        gemea.Olhar(alvo.transform.position.x >= gemea.transform.position.x ? 1 : -1);
+        gemea.PrepararAtaque(faisca);
+
+        duetoAte = gemea.duetoAte = Time.time + chama.preparo + chama.recuperacao;
+        proxAtaque = gemea.proxAtaque = Time.time + 2.2f;
+        proxDueto = Time.time + 7.5f;
+        return true;
     }
 
     void AtualizarAura()
@@ -149,6 +180,14 @@ public class Boss : Lutador
             ce.a = 0.6f + Mathf.Sin(Time.time * 16f) * 0.2f;
             auraSR.color = ce;
             auraSR.transform.localScale = Vector3.one * (3.2f + Mathf.Sin(Time.time * 16f) * 0.3f);
+            return;
+        }
+        if (Espiritual)
+        {
+            auraSR.gameObject.SetActive(!Morto);
+            auraSR.transform.localPosition = Vector3.up * (tamanho.y * 0.58f);
+            auraSR.transform.localScale = Vector3.one * ((Etapa2 ? 5.2f : 4.3f) + Mathf.Sin(Time.time * 4f) * 0.18f);
+            auraSR.color = new Color(0.9f, 0.74f, 1f, Transformando ? 1f : 0.72f);
             return;
         }
         if (!Etapa2 && auraSR.gameObject.activeSelf) auraSR.gameObject.SetActive(false);
@@ -164,6 +203,7 @@ public class Boss : Lutador
     protected override Color CorAtual()
     {
         Color c = base.CorAtual();
+        if (Espiritual && Etapa2 && !Morto) return Color.Lerp(c, new Color(0.76f, 0.58f, 0.96f), 0.18f);
         if ((Transformando || Chegando) && !Morto) c = Color.Lerp(Color.white, Elementos.Cor(elemento), Mathf.PingPong(Time.time * 6f, 1f));
         else if (Etapa2 && !Morto) c = Color.Lerp(c, Elementos.Cor(elemento), 0.25f);
         return c;

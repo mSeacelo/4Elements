@@ -1,11 +1,10 @@
-using System;
 using UnityEngine;
 
 public enum Personagem { Marcelo, Davi }
 
 /// Marcelo ou Davi. Controles:
-/// A/D ou setas = andar · W/Espaço/↑ = pular · J = ataque 1 · K = ataque 2 ·
-/// L = trocar elemento (Ar → Terra → Água → Fogo) · G = Estado Avatar (barra espiritual cheia).
+/// A/D ou setas = andar · W/Espaço/↑ = pular · L = leve · P = pesado ·
+/// E = trocar elemento (Ar → Terra → Água → Fogo) · G = Estado Avatar (barra espiritual cheia).
 public class Jogador : Lutador
 {
     public Personagem personagem;
@@ -13,8 +12,6 @@ public class Jogador : Lutador
     public float barraMax = 80f;          // enche cerca de 1,7x mais devagar que antes (era 60)
     public float duracaoAvatar = 10f;
     public bool AvatarAtivo { get; private set; }
-
-    float proxJ, proxK;
 
     protected override bool ResisteRecuo { get { return AvatarAtivo; } }
     protected override float InvulAposDano { get { return 0.6f; } }
@@ -26,8 +23,8 @@ public class Jogador : Lutador
         time = 0;
         usa4Elementos = true;
         elemento = Elemento.Ar;
-        if (p == Personagem.Marcelo) { nome = "Marcelo"; vidaMax = 100; velocidade = 4.5f; forcaPulo = 10f; }
-        else                         { nome = "Davi";    vidaMax = 90;  velocidade = 5.3f; forcaPulo = 11f; }
+        if (p == Personagem.Marcelo) { nome = "Marcelo"; vidaMax = 100; tamanho = new Vector2(0.9f, 2.45f); velocidade = 4.25f; forcaPulo = 10f; }
+        else                         { nome = "Davi";    vidaMax = 90; tamanho = new Vector2(0.7f, 1.95f); velocidade = 5.65f; forcaPulo = 11f; }
         // usa Resources/Personagens/<Nome> se existir; senão, o boneco padrão (Davi, por enquanto)
         Montar(Quadros(nome, "Idle_side_right").Length > 0 ? nome : "Base", Color.white, 10);
     }
@@ -54,35 +51,40 @@ public class Jogador : Lutador
         else if (b != null && !b.Morto) Olhar(b.transform.position.x >= transform.position.x ? 1 : -1);
 
         if (Teclado.Apertou(Tecla.W) || Teclado.Apertou(Tecla.Cima) || Teclado.Apertou(Tecla.Espaco)) Pular();
-        if (Teclado.Apertou(Tecla.L)) elemento = (Elemento)(((int)elemento + 1) % 4);
-        if (Teclado.Apertou(Tecla.J) && Time.time >= proxJ) Atacar(true);
-        if (Teclado.Apertou(Tecla.K) && Time.time >= proxK) Atacar(false);
+        if (Teclado.Apertou(Tecla.E) && !EmAtaque) elemento = (Elemento)(((int)elemento + 1) % 4);
         if (Teclado.Apertou(Tecla.G) && !AvatarAtivo && barraEspiritual >= barraMax) LigarAvatar();
+        if (Teclado.Apertou(Tecla.P)) Atacar(true);
+        else if (Teclado.Apertou(Tecla.L)) Atacar(false);
     }
 
-    void Atacar(bool golpeJ)
+    void Atacar(bool pesado)
     {
-        if (Atordoado) return;
-        Golpear();
-
-        if (AvatarAtivo)   // Estado Avatar: o golpe sai dos 4 elementos de uma vez
+        if (!PodeAtacar) return;
+        if (!AvatarAtivo)
         {
-            float maior = 0f;
-            foreach (Elemento e in Enum.GetValues(typeof(Elemento)))
-            {
-                var d = golpeJ ? Ataques.J(e) : Ataques.K(e);
-                if (d.tipo == TipoAtaque.Projetil) d.alturaDisparo += ((int)e - 1.5f) * 0.35f;  // espalha na vertical
-                else d.distancia += (int)e * 0.6f;                                              // espalha na horizontal
-                Ataques.Lancar(d, e, this);
-                maior = Mathf.Max(maior, d.recarga);
-            }
-            if (golpeJ) proxJ = Time.time + maior; else proxK = Time.time + maior;
+            PrepararAtaque(CriarGolpe(elemento, pesado));
             return;
         }
 
-        var dados = golpeJ ? Ataques.J(elemento) : Ataques.K(elemento);
-        Ataques.Lancar(dados, elemento, this);
-        if (golpeJ) proxJ = Time.time + dados.recarga; else proxK = Time.time + dados.recarga;
+        // O primeiro elemento define a pose. Todos os efeitos saem juntos no impacto.
+        var golpes = new DadosAtaque[4];
+        for (int i = 0; i < golpes.Length; i++)
+        {
+            Elemento e = (Elemento)(((int)elemento + i) % golpes.Length);
+            var d = CriarGolpe(e, pesado);
+            if (d.tipo == TipoAtaque.Projetil) d.alturaDisparo += ((int)e - 1.5f) * 0.35f;
+            else d.distancia += (int)e * 0.6f;
+            golpes[i] = d;
+        }
+        PrepararAtaque(golpes);
+    }
+
+    DadosAtaque CriarGolpe(Elemento afinidade, bool pesado)
+    {
+        var golpe = Ataques.Criar(afinidade, pesado);
+        if (personagem == Personagem.Marcelo) golpe.dano += 1;
+        else golpe.preparo *= 0.88f;
+        return golpe;
     }
 
     public override void AoAcertar(int dano)

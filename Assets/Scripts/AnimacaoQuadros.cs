@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// Toca uma sequência de sprites (sem Animator).
@@ -28,5 +29,73 @@ public class AnimacaoQuadros : MonoBehaviour
         }
         Atual = n;
         sr.sprite = q[n];
+    }
+}
+
+/// Cada linha da prancha contém as duas direções de um elemento e intensidade.
+public static class PosesDeCombate
+{
+    const int Largura = 128, Altura = 224, Colunas = 8;
+    static readonly Dictionary<string, Texture2D> pranchas =
+        new Dictionary<string, Texture2D>();
+    static readonly Dictionary<string, Sprite[]> sequencias =
+        new Dictionary<string, Sprite[]>();
+    static Sprite marca;
+
+    public static Sprite[] Quadros(string skin, Elemento elemento, bool pesado, int direcao)
+    {
+        string chave = skin + "/" + elemento + "/" + pesado + "/" + direcao;
+        if (sequencias.TryGetValue(chave, out var quadros)) return quadros;
+        if (!pranchas.TryGetValue(skin, out var textura))
+        {
+            textura = Resources.Load<Texture2D>("Personagens/" + skin + "/Combate");
+            pranchas[skin] = textura;
+        }
+
+        int total = pesado ? 5 : 4;
+        int primeiro = (int)elemento * 18 + (pesado ? 8 : 0);
+        if (direcao < 0) primeiro += total;
+        if (textura == null || textura.width != Colunas * Largura || textura.height < 9 * Altura)
+            return sequencias[chave] = System.Array.Empty<Sprite>();
+        quadros = new Sprite[total];
+        for (int i = 0; i < total; i++)
+        {
+            int celula = primeiro + i;
+            var r = new Rect(celula % Colunas * Largura, textura.height - (celula / Colunas + 1) * Altura,
+                Largura, Altura);
+            quadros[i] = Sprite.Create(textura, r, new Vector2(0.5f, (Altura - 128f) / Altura),
+                128f, 0, SpriteMeshType.FullRect);
+        }
+        return sequencias[chave] = quadros;
+    }
+
+    public static SpriteRenderer MarcarChao(float x, float largura, Color cor)
+    {
+        if (marca == null)
+        {
+            const int w = 32, h = 8;
+            var textura = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
+            var pixels = new Color[w * h];
+            for (int linha = 0; linha < h; linha++)
+            {
+                int recuo = Mathf.Abs(linha - h / 2) * 2;
+                for (int coluna = recuo; coluna < w - recuo; coluna++)
+                {
+                    bool contorno = linha == 0 || linha == h - 1 || coluna < recuo + 2 || coluna >= w - recuo - 2;
+                    pixels[linha * w + coluna] = new Color(1, 1, 1, contorno ? 0.95f : 0.28f);
+                }
+            }
+            textura.SetPixels(pixels);
+            textura.Apply(false, true);
+            marca = Sprite.Create(textura, new Rect(0, 0, w, h), new Vector2(0.5f, 0), w);
+        }
+        var objeto = new GameObject("Alvo do ataque pesado");
+        objeto.transform.position = new Vector3(x, 0.025f, 0);
+        objeto.transform.localScale = new Vector3(largura, 0.8f, 1f);
+        var render = objeto.AddComponent<SpriteRenderer>();
+        render.sprite = marca;
+        render.sortingOrder = 7;
+        render.color = cor;
+        return render;
     }
 }

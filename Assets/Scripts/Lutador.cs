@@ -39,6 +39,19 @@ public class Lutador : MonoBehaviour
     protected Color tinta = Color.white;
     protected float congeladoAte, atordoadoAte, invulneravelAte, piscarAte, golpeAte;
 
+    DadosAtaque[] ataque;
+    Sprite[] posesAtaque;
+    int direcaoAtaque;
+    float inicioAtaque, impactoAtaque, fimAtaque, proximoAtaque;
+    float? alvoAtaque;
+    bool golpeLancado;
+    SpriteRenderer marcaAtaque;
+
+    public bool EmAtaque => ataque != null;
+    public bool PodeAtacar => !Morto && !Atordoado && !EmAtaque && Time.time >= proximoAtaque;
+    public float OrigemGolpe => 0.78f + (EscalaVisual - 1f) * 1.25f;
+    protected virtual float EscalaVisual => 1f;
+
     string skin;
     Sprite[] animAtual; string nomeAnim; float animT;
     static readonly Dictionary<string, Sprite[]> cache = new Dictionary<string, Sprite[]>();
@@ -54,17 +67,18 @@ public class Lutador : MonoBehaviour
         skin = skinPasta; tinta = cor;
         var v = new GameObject("Visual");
         v.transform.SetParent(transform, false);
-        v.transform.localPosition = new Vector3(0f, CENTRO_SPRITE, 0f);
-        v.transform.localScale = Vector3.one * ESCALA_SPRITE;
+        v.transform.localPosition = new Vector3(0f, CENTRO_SPRITE * EscalaVisual, 0f);
+        v.transform.localScale = Vector3.one * (ESCALA_SPRITE * EscalaVisual);
         visual = v.transform;
         sr = v.AddComponent<SpriteRenderer>();
         sr.sortingOrder = ordem;
         vida = vidaMax;
         TrocarAnim("Idle");
+        if (animAtual.Length > 0) sr.sprite = animAtual[0];
     }
 
     void OnEnable() { Todos.Add(this); }
-    void OnDisable() { Todos.Remove(this); }
+    void OnDisable() { Todos.Remove(this); CancelarAtaque(); }
 
     public static Sprite[] Quadros(string skin, string anim)
     {
@@ -80,6 +94,7 @@ public class Lutador : MonoBehaviour
     protected virtual void Update()
     {
         Fisica();
+        AtualizarAtaque();
         Animar();
         Colorir();
     }
@@ -99,18 +114,82 @@ public class Lutador : MonoBehaviour
 
     public void Mover(float x)
     {
-        if (Atordoado || Morto) return;
+        if (Atordoado || Morto || EmAtaque) return;
         vel.x = x * velocidade;
     }
 
     public void Pular()
     {
-        if (NoChao && !Atordoado && !Morto) { vel.y = forcaPulo; NoChao = false; }
+        if (NoChao && !Atordoado && !Morto && !EmAtaque) { vel.y = forcaPulo; NoChao = false; }
     }
 
-    public void Olhar(int d) { if (d != 0) Direcao = d > 0 ? 1 : -1; }
+    public void Olhar(int d) { if (d != 0 && !EmAtaque) Direcao = d > 0 ? 1 : -1; }
 
-    public void Golpear() { golpeAte = Time.time + 0.18f; }
+    protected bool PrepararAtaque(DadosAtaque golpe, float? alvoArea = null)
+    {
+        return PrepararAtaque(new[] { golpe }, alvoArea);
+    }
+
+    protected bool PrepararAtaque(DadosAtaque[] golpes, float? alvoArea = null)
+    {
+        if (!PodeAtacar) return false;
+        var principal = golpes[0];
+        ataque = golpes;
+        direcaoAtaque = Direcao;
+        alvoAtaque = alvoArea;
+        inicioAtaque = Time.time;
+        impactoAtaque = inicioAtaque + principal.preparo;
+        fimAtaque = impactoAtaque + principal.recuperacao;
+        proximoAtaque = fimAtaque;
+        foreach (var golpe in golpes)
+            proximoAtaque = Mathf.Max(proximoAtaque, impactoAtaque + golpe.recarga);
+        golpeLancado = false;
+        vel.x = 0f;
+        posesAtaque = PosesDeCombate.Quadros(skin, principal.elemento, principal.pesado, direcaoAtaque);
+        if (principal.tipo == TipoAtaque.Area && principal.pesado)
+        {
+            float x = alvoArea ?? transform.position.x + direcaoAtaque * principal.distancia;
+            marcaAtaque = PosesDeCombate.MarcarChao(Ataques.AlvoNoChao(x), principal.tamanhoArea.x,
+                principal.espiritual ? new Color(0.88f, 0.54f, 1f) : Elementos.Cor(principal.elemento));
+        }
+        Animar();
+        return true;
+    }
+
+    protected void CancelarAtaque()
+    {
+        ataque = null;
+        posesAtaque = null;
+        LimparMarca();
+    }
+
+    void LimparMarca()
+    {
+        if (marcaAtaque == null) return;
+        marcaAtaque.gameObject.SetActive(false);
+        Destroy(marcaAtaque.gameObject);
+        marcaAtaque = null;
+    }
+
+    void AtualizarAtaque()
+    {
+        if (!EmAtaque) return;
+        if (Morto || Atordoado || !Jogo.Rodando)
+        {
+            // Na pausa, o tempo e a pose ficam congelados até a luta voltar.
+            if (Morto || Atordoado || Jogo.Inst == null || Jogo.Inst.estado != EstadoJogo.Pausado)
+                CancelarAtaque();
+            return;
+        }
+        if (!golpeLancado && Time.time >= impactoAtaque)
+        {
+            golpeLancado = true;
+            LimparMarca();
+            golpeAte = Time.time + 0.12f;
+            foreach (var golpe in ataque) Ataques.Lancar(golpe, this, direcaoAtaque, alvoAtaque);
+        }
+        if (Time.time >= fimAtaque) CancelarAtaque();
+    }
 
     /// Retorna true se o golpe contou.
     public virtual bool ReceberDano(int dano, Elemento e, Vector2 forca, Lutador atacante)
@@ -155,10 +234,19 @@ public class Lutador : MonoBehaviour
         if (animAtual != null && animAtual.Length > 0)
             sr.sprite = animAtual[Morto ? 0 : (int)(animT * fps) % animAtual.Length];
 
+        if (EmAtaque && posesAtaque.Length > 0)
+        {
+            int preparo = ataque[0].pesado ? 3 : 2;
+            int indice = Time.time < impactoAtaque
+                ? Mathf.Min(preparo - 1, (int)(Mathf.InverseLerp(inicioAtaque, impactoAtaque, Time.time) * preparo))
+                : Mathf.Min(posesAtaque.Length - 1, preparo + (int)(Mathf.InverseLerp(impactoAtaque, fimAtaque, Time.time) * 2f));
+            sr.sprite = posesAtaque[indice];
+        }
+
         // caído quando morre; pequeno avanço ao golpear
         visual.localRotation = Quaternion.Euler(0f, 0f, Morto ? 90f * Direcao : 0f);
         float avanco = Time.time < golpeAte ? 0.15f * Direcao : 0f;
-        visual.localPosition = new Vector3(avanco, Morto ? 0.45f : CENTRO_SPRITE, 0f);
+        visual.localPosition = new Vector3(avanco, Morto ? 0.45f : CENTRO_SPRITE * EscalaVisual, 0f);
     }
 
     protected virtual Color CorAtual()

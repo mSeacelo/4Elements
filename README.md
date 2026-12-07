@@ -8,58 +8,35 @@
 
 ## Fluxo
 
-Menu → escolha **Marcelo** ou **Davi** → Fase 1 → Fase 2 → Fase 3 → Fase 4 → Final.
-Vencer o boss libera a próxima fase. Perder permite tentar a mesma fase de novo ou voltar ao menu.
-Cada luta tem 99 s; se o tempo acabar, vence quem tiver mais vida (em %).
+Menu → escolha **Marcelo** ou **Davi** → cinco fases → Final.
+Cada luta tem 99 s. Se o tempo acabar, vence quem tiver a maior proporção de vida restante.
 
-
-| Fase | Arena            | Boss     | Elemento do boss | Fraqueza |
-| ---- | ---------------- | -------- | ---------------- | -------- |
-| 1    | Torre dos Ventos | Clara    | Ar               | Terra    |
-| 2    | Cripta de Pedra  | Everton  | Terra            | Ar       |
-| 3    | Salão Submerso  | Yuri     | Água            | Fogo     |
-| 4    | Trono em Chamas  | Hallison | Fogo             | Água    |
+| Fase | Arena | Guardiões | Afinidade | Fraqueza |
+| --- | --- | --- | --- | --- |
+| 1 | Templo dos Ventos | Yuri | Ar | Terra |
+| 2 | Ninho das Gêmeas | Clara e Duda | Fogo | Água |
+| 3 | Cripta de Pedra | Everton | Terra | Ar |
+| 4 | Santuário das Marés | Emerson | Água | Fogo |
+| 5 | Trono do Eclipse | Hallison | Energia espiritual e Fogo | Água |
 
 ## Controles
 
+| Tecla | Ação |
+| --- | --- |
+| A/D ou ←/→ | Mover |
+| W, Espaço ou ↑ | Pular |
+| E | Ciclar Ar → Terra → Água → Fogo |
+| L | Ataque leve |
+| P | Ataque pesado |
+| G | Estado Avatar com a barra espiritual cheia |
+| Esc | Pausar. M volta ao menu a partir da pausa |
+| Enter | Confirmar nas telas |
 
-| Tecla            | Ação                                                             |
-| ---------------- | ------------------------------------------------------------------ |
-| A / D ou ← →   | andar                                                              |
-| W, Espaço ou ↑ | pular                                                              |
-| J                | ataque 1 do elemento atual                                         |
-| K                | ataque 2 do elemento atual                                         |
-| **L**            | trocar elemento (Ar → Terra → Água → Fogo), só Marcelo e Davi |
-| G                | Estado Avatar (quando a barra espiritual está cheia)              |
-| ESC              | pausa (M volta ao menu)                                            |
-| Enter            | confirmar nas telas                                                |
+## Combate
 
-## Personagens
-
-- **Marcelo**: vida 100, equilibrado.
-- **Davi**: vida 90, mais rápido e pula mais alto.
-- **Bosses**: Clara, Everton, Yuri e Hallison. Cada um usa **apenas** os 2 ataques do próprio elemento.
-
-### Segunda etapa dos bosses
-
-Com metade da vida (marcada por um risco na barra), o boss se transforma: fica 1,6 s invulnerável, ganha aura e cresce, e os projéteis do jogador no ar se desfazem. A partir daí ele:
-
-- ataca cerca de 40% mais rápido e usa mais o ataque especial (K);
-- anda 25% mais rápido e bate 20% mais forte;
-- dispara o J em rajada dupla e sofre menos recuo.
-- Só Marcelo e Davi usam os 4 elementos (tecla L).
-
-## Ataques (J e K)
-
-
-| Elemento | J                                                     | K                                                      |
-| -------- | ----------------------------------------------------- | ------------------------------------------------------ |
-| Ar       | Wind (dano 4): rajada rápida que atravessa e empurra | Tornado (6): surge no chão à frente e joga para cima |
-| Terra    | Rocks (7): pedras rasteiras                           | Earth Spikes (11): espinhos saindo do chão            |
-| Água    | Water (5): bolha que congela por um instante          | Water carregada (8): onda grande que atravessa         |
-| Fogo     | Fire Ball (6)                                         | Fire Ball carregada (13): maior e mais forte           |
-
-- Projéteis de lados opostos que se encontram se anulam.
-- O boss lança J na direção do jogador; o Tornado e o Earth Spikes dele surgem embaixo do jogador.
-- A barra espiritual é curta (60 pontos): enche acertando golpes e, um pouco, apanhando. Com ela cheia, R ativa o **Estado Avatar** por 10 s: aura, metade do dano recebido, sem recuo, e J/K disparam os 4 elementos ao mesmo tempo.
-- A Água congela por pouco tempo: 0,2 s no jogador e 0,4 s no boss.
+- O ataque leve tem preparação curta e menor dano. O pesado tem preparação e recuperação mais longas, mais dano e efeitos próprios.
+- Marcelo causa mais dano por golpe. Davi se desloca e prepara ataques mais rápido, além de saltar mais alto.
+- Os guardiões preferem a afinidade da fase e alternam com as outras três. As fraquezas continuam ligadas à afinidade original.
+- Duda entra quando Clara chega à metade da vida. Com as duas ativas, Duda abre o dueto com uma rajada leve e Clara segue com um golpe pesado.
+- Hallison usa orbes espirituais e, na segunda etapa, ameaça o chão com uma ruptura anunciada por uma marca violeta.
+- O Estado Avatar mantém a barragem conjunta dos quatro elementos. A pose do disparo acompanha o elemento selecionado.
