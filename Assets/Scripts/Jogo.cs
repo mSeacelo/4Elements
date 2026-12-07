@@ -432,7 +432,7 @@ public class Jogo : MonoBehaviour
         Carta(new Rect(esquerda, topo + 156, larguraCarta, 312), Personagem.Marcelo, "Marcelo",
               "100 de vida", "Estilo equilibrado", "Marcelo", "1");
         Carta(new Rect(centro + espacoCartas * 0.5f, topo + 156, larguraCarta, 312), Personagem.Davi, "Davi",
-              "90 de vida", "Mais rápido e pula mais alto",
+              "90 de vida", "Mais veloz · Salto alto",
               Lutador.Quadros("Davi", "Idle_front").Length > 0 ? "Davi" : "Base", "2");
 
         if (BotaoInterface(new Rect(centro - 140, topo + 484, 280, 52), "Iniciar  ·  Enter"))
@@ -540,7 +540,7 @@ public class Jogo : MonoBehaviour
             Elementos.Nome(jogador.elemento) + "  ·  L troca", sHudDetalhe);
         if (jogador.AvatarAtivo || energiaCheia)
             GUI.Label(new Rect(x, r.y + 104, largura, 21),
-                jogador.AvatarAtivo ? "Estado Avatar ativo" : "G  Ativar Estado Avatar", sHudDetalhe);
+                jogador.AvatarAtivo ? "Estado Avatar ativo" : "G  Ativar Avatar", sHudDetalhe);
     }
 
     void DesenharHudBoss(Boss inimigo, Rect r, bool principal)
