@@ -23,8 +23,8 @@ public class Jogo : MonoBehaviour
     CenarioAnimado cenario;
     float desde;
     bool venceuPorTempo;
-    GUIStyle sTitulo, sTexto, sPequeno, sBotao, sCentro;
-    GUIStyle sRotulo, sNomeCarta, sAcao, sHudNome, sHudNomeDireita, sHudDetalhe, sHudDetalheDireita, sTempo;
+    GUIStyle sTitulo, sRotulo, sNomeCarta, sAcao, sAcaoPrimaria, sTituloPainel, sMensagem, sTempo;
+    GUIStyle sHudNome, sHudNomeDireita, sHudDetalhe, sHudDetalheDireita;
     static readonly Color Dourado = new Color(1f, 0.85f, 0.45f);
     static readonly Color Borda = new Color(0.42f, 0.32f, 0.31f);
     static readonly Color PainelEscuro = new Color(0.09f, 0.07f, 0.12f, 0.96f);
@@ -234,23 +234,27 @@ public class Jogo : MonoBehaviour
         boss.transform.position = new Vector3(Mathf.Clamp(b.x + s * empurra, -lim, lim), b.y, b.z);
     }
 
-    // ---------------- telas (IMGUI, desenhadas numa tela virtual de 1280x720) ----------------
+    // ---------------- interface IMGUI ----------------
 
     void Estilos()
     {
         if (sTitulo != null) return;
-        sTitulo = new GUIStyle(GUI.skin.label) { fontSize = 54, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+        sRotulo = new GUIStyle(GUI.skin.label)
+        {
+            fontSize = 17,
+            alignment = TextAnchor.MiddleCenter,
+            wordWrap = true,
+            padding = new RectOffset()
+        };
+        sRotulo.normal.textColor = new Color(0.94f, 0.91f, 0.94f);
+        sTitulo = new GUIStyle(sRotulo) { fontSize = 54, fontStyle = FontStyle.Bold };
         sTitulo.normal.textColor = Dourado;
-        sCentro = new GUIStyle(GUI.skin.label) { fontSize = 30, alignment = TextAnchor.MiddleCenter, wordWrap = true };
-        sCentro.normal.textColor = Color.white;
-        sTexto = new GUIStyle(GUI.skin.label) { fontSize = 22, fontStyle = FontStyle.Bold };
-        sTexto.normal.textColor = Color.white;
-        sPequeno = new GUIStyle(GUI.skin.label) { fontSize = 17, wordWrap = true };
-        sPequeno.normal.textColor = new Color(0.9f, 0.9f, 0.9f);
-        sBotao = new GUIStyle(GUI.skin.button) { fontSize = 26, fontStyle = FontStyle.Bold };
-        sRotulo = new GUIStyle(sPequeno) { alignment = TextAnchor.MiddleCenter, padding = new RectOffset() };
+        sTituloPainel = new GUIStyle(sTitulo) { fontSize = 38 };
         sNomeCarta = new GUIStyle(sRotulo) { fontSize = 28, fontStyle = FontStyle.Bold };
         sAcao = new GUIStyle(sNomeCarta) { fontSize = 21 };
+        sAcaoPrimaria = new GUIStyle(sAcao);
+        sAcaoPrimaria.normal.textColor = new Color(0.15f, 0.10f, 0.15f);
+        sMensagem = new GUIStyle(sRotulo) { fontSize = 22 };
         sHudNome = new GUIStyle(sAcao) { alignment = TextAnchor.MiddleLeft };
         sHudNomeDireita = new GUIStyle(sHudNome) { alignment = TextAnchor.MiddleRight };
         sHudDetalhe = new GUIStyle(sRotulo) { alignment = TextAnchor.MiddleLeft };
@@ -275,12 +279,7 @@ public class Jogo : MonoBehaviour
             }
 
             HUD(largura);
-            float escalaFaixa = Mathf.Min(Screen.width / 1280f, Screen.height / 720f);
-            var origemFaixa = new Vector3((Screen.width - 1280f * escalaFaixa) * 0.5f,
-                                          (Screen.height - 720f * escalaFaixa) * 0.5f, 0f);
-            GUI.matrix = matriz * Matrix4x4.TRS(origemFaixa, Quaternion.identity,
-                new Vector3(escalaFaixa, escalaFaixa, 1f));
-            DesenharLuta();
+            DesenharTelasDaLuta(largura, altura);
         }
         finally
         {
@@ -288,61 +287,125 @@ public class Jogo : MonoBehaviour
         }
     }
 
-    void DesenharLuta()
+    void DesenharTelasDaLuta(float largura, float altura)
     {
-        if (estado == EstadoJogo.Lutando && parceira != null && parceira.Chegando)
-        {
-            Faixa(280, 120);
-            GUI.Label(new Rect(0, 290, 1280, 60), parceira.nome.ToUpper() + " ENTROU NA LUTA!", sTitulo);
-            GUI.Label(new Rect(0, 350, 1280, 40), "As gêmeas do " + Elementos.Nome(parceira.elemento) + " agora lutam juntas", sCentro);
-        }
-        else
-            foreach (var b in new[] { boss, parceira })
-                if (estado == EstadoJogo.Lutando && b != null && b.Transformando)
-                {
-                    Faixa(280, 120);
-                    GUI.Label(new Rect(0, 290, 1280, 60), "2ª ETAPA!", sTitulo);
-                    GUI.Label(new Rect(0, 350, 1280, 40), b.nome + " despertou todo o poder do elemento " + Elementos.Nome(b.elemento), sCentro);
-                    break;
-                }
         switch (estado)
         {
+            case EstadoJogo.Lutando:
+                DesenharAviso(largura);
+                break;
+
             case EstadoJogo.Intro:
-                Faixa(250, 200);
-                var f = Fases.Lista[fase];
-                GUI.Label(new Rect(0, 260, 1280, 60), "FASE " + (fase + 1) + " — " + f.titulo, sTitulo);
-                GUI.Label(new Rect(0, 330, 1280, 50), f.Guardioes + (string.IsNullOrEmpty(f.parceira) ? ", guardiã(o)" : ", guardiãs") + " do elemento " + Elementos.Nome(f.elemento) +
-                          "  ·  fraqueza: " + Elementos.Nome(Elementos.Oposto(f.elemento)), sCentro);
-                if (NoEstado > 1.2f) GUI.Label(new Rect(0, 385, 1280, 50), "LUTE!", sCentro);
+                var dados = Fases.Lista[fase];
+                PainelMensagem(largura, altura, dados.titulo,
+                    dados.Guardioes + "  ·  " + Elementos.Nome(dados.elemento) +
+                    "\nFraqueza: " + Elementos.Nome(Elementos.Oposto(dados.elemento)),
+                    "Fase " + (fase + 1) + " de " + Fases.Lista.Length, NoEstado > 1.2f ? "LUTE!" : "");
                 break;
+
             case EstadoJogo.Pausado:
-                Faixa(250, 220);
-                GUI.Label(new Rect(0, 270, 1280, 60), "PAUSA", sTitulo);
-                GUI.Label(new Rect(0, 340, 1280, 40), "ESC continua  ·  M volta ao menu", sCentro);
-                if (GUI.Button(new Rect(440, 390, 190, 55), "Continuar", sBotao)) { Time.timeScale = 1f; Mudar(EstadoJogo.Lutando); }
-                if (GUI.Button(new Rect(650, 390, 190, 55), "Menu", sBotao)) IrParaMenu();
+                var pausa = PainelMensagem(largura, altura, "Pausa", "Esc continua  ·  M volta ao menu", "", "", true);
+                if (BotaoInterface(new Rect(pausa.x, pausa.y, (pausa.width - 12) * 0.5f, pausa.height), "Continuar"))
+                {
+                    Time.timeScale = 1f;
+                    Mudar(EstadoJogo.Lutando);
+                }
+                if (BotaoInterface(new Rect(pausa.center.x + 6, pausa.y, (pausa.width - 12) * 0.5f, pausa.height),
+                    "Menu", false))
+                    IrParaMenu();
                 break;
+
             case EstadoJogo.VitoriaFase:
-                Faixa(250, 220);
-                GUI.Label(new Rect(0, 270, 1280, 60), venceuPorTempo ? "TEMPO! VOCÊ VENCEU" : "VITÓRIA!", sTitulo);
-                GUI.Label(new Rect(0, 340, 1280, 40), Fases.Lista[fase].Guardioes + (TemParceira ? " foram derrotadas." : " foi derrotado(a)."), sCentro);
-                if (GUI.Button(new Rect(490, 395, 300, 55), fase + 1 < Fases.Lista.Length ? "Próxima fase (Enter)" : "Final (Enter)", sBotao))
-                { if (fase + 1 < Fases.Lista.Length) IniciarFase(fase + 1); else Mudar(EstadoJogo.Final); }
+                bool temProximaFase = fase + 1 < Fases.Lista.Length;
+                var vitoria = PainelMensagem(largura, altura, venceuPorTempo ? "Vitória por tempo" : "Vitória!",
+                    venceuPorTempo ? "Você terminou com uma proporção maior de vida." :
+                    "Fase concluída  ·  " + Fases.Lista[fase].Guardioes, "", "", true);
+                if (BotaoInterface(vitoria, temProximaFase ? "Próxima fase  ·  Enter" : "Ver final  ·  Enter"))
+                {
+                    if (temProximaFase) IniciarFase(fase + 1);
+                    else Mudar(EstadoJogo.Final);
+                }
                 break;
+
             case EstadoJogo.Derrota:
-                Faixa(250, 220);
-                GUI.Label(new Rect(0, 270, 1280, 60), venceuPorTempo ? "TEMPO ESGOTADO" : "DERROTA", sTitulo);
-                GUI.Label(new Rect(0, 340, 1280, 40), "Enter tenta de novo  ·  ESC volta ao menu", sCentro);
-                if (GUI.Button(new Rect(440, 395, 190, 55), "Tentar de novo", sBotao)) IniciarFase(fase);
-                if (GUI.Button(new Rect(650, 395, 190, 55), "Menu", sBotao)) IrParaMenu();
+                var derrota = PainelMensagem(largura, altura, venceuPorTempo ? "Tempo esgotado" : "Derrota",
+                    "Enter tenta de novo  ·  Esc volta ao menu", "", "", true);
+                if (BotaoInterface(new Rect(derrota.x, derrota.y, (derrota.width - 12) * 0.5f, derrota.height), "Tentar de novo"))
+                    IniciarFase(fase);
+                if (BotaoInterface(new Rect(derrota.center.x + 6, derrota.y, (derrota.width - 12) * 0.5f, derrota.height),
+                    "Menu", false))
+                    IrParaMenu();
                 break;
+
             case EstadoJogo.Final:
-                Faixa(200, 320);
-                GUI.Label(new Rect(0, 230, 1280, 70), "4ELEMENTS — FIM", sTitulo);
-                GUI.Label(new Rect(140, 310, 1000, 110), personagem + " derrotou " + TodosOsBosses() + " e dominou os 4 elementos!", sCentro);
-                if (GUI.Button(new Rect(490, 440, 300, 55), "Voltar ao menu (Enter)", sBotao)) IrParaMenu();
+                var final = PainelMensagem(largura, altura, "4ELEMENTS — Fim",
+                    personagem + " derrotou " + TodosOsBosses() + " e dominou os 4 elementos!", "", "", true);
+                if (BotaoInterface(final, "Voltar ao menu  ·  Enter")) IrParaMenu();
                 break;
         }
+    }
+
+    void DesenharAviso(float largura)
+    {
+        if (parceira != null && parceira.Chegando)
+        {
+            AvisoCombate(largura, parceira.nome + " entrou na luta!",
+                "As gêmeas do " + Elementos.Nome(parceira.elemento) + " agora lutam juntas.");
+            return;
+        }
+
+        Boss transformando = boss != null && boss.Transformando ? boss : parceira;
+        if (transformando != null && transformando.Transformando)
+            AvisoCombate(largura, "2ª etapa!", transformando.nome + " despertou o poder de " +
+                Elementos.Nome(transformando.elemento) + ".");
+    }
+
+    void AvisoCombate(float largura, string titulo, string mensagem)
+    {
+        float larguraPainel = Mathf.Min(largura - 32, 520);
+        float alturaMensagem = AlturaTexto(mensagem, sMensagem, larguraPainel - 32);
+        var r = new Rect((largura - larguraPainel) * 0.5f, 160, larguraPainel, 66 + alturaMensagem);
+        Moldura(r, Borda);
+        GUI.Label(new Rect(r.x + 16, r.y + 10, r.width - 32, 40), titulo, sNomeCarta);
+        GUI.Label(new Rect(r.x + 16, r.y + 50, r.width - 32, alturaMensagem), mensagem, sMensagem);
+    }
+
+    Rect PainelMensagem(float largura, float altura, string titulo, string mensagem,
+        string rotulo, string rodape, bool comAcoes = false)
+    {
+        const float margem = 24;
+        float larguraPainel = Mathf.Min(largura - 32, 680);
+        float larguraTexto = larguraPainel - 2 * margem;
+        float alturaTitulo = AlturaTexto(titulo, sTituloPainel, larguraTexto);
+        float alturaMensagem = AlturaTexto(mensagem, sMensagem, larguraTexto);
+        float alturaRotulo = string.IsNullOrEmpty(rotulo) ? 0 : 28;
+        float alturaRodape = comAcoes ? 72 : string.IsNullOrEmpty(rodape) ? 0 : 48;
+        float alturaPainel = 2 * margem + alturaRotulo + alturaTitulo + 12 + alturaMensagem + alturaRodape;
+        var r = new Rect((largura - larguraPainel) * 0.5f, (altura - alturaPainel) * 0.5f, larguraPainel, alturaPainel);
+        if (comAcoes)
+            Preencher(new Rect(0, 0, largura, altura), new Color(0.03f, 0.02f, 0.06f, 0.58f));
+        Moldura(r, Borda);
+        Preencher(new Rect(r.center.x - 36, r.y, 72, 3), Dourado);
+
+        float x = r.x + margem;
+        float y = r.y + margem;
+        if (alturaRotulo > 0)
+            GUI.Label(new Rect(x, y, larguraTexto, alturaRotulo), rotulo, sRotulo);
+        y += alturaRotulo;
+        GUI.Label(new Rect(x, y, larguraTexto, alturaTitulo), titulo, sTituloPainel);
+        y += alturaTitulo + 12;
+        GUI.Label(new Rect(x, y, larguraTexto, alturaMensagem), mensagem, sMensagem);
+        y += alturaMensagem;
+        if (!string.IsNullOrEmpty(rodape))
+            GUI.Label(new Rect(x, y + 12, larguraTexto, 36), rodape, sNomeCarta);
+
+        float larguraAcoes = Mathf.Min(larguraTexto, 440);
+        return new Rect(r.center.x - larguraAcoes * 0.5f, y + 20, larguraAcoes, 52);
+    }
+
+    static float AlturaTexto(string texto, GUIStyle estilo, float largura)
+    {
+        return Mathf.Ceil(estilo.CalcHeight(new GUIContent(texto), largura)) + 4;
     }
 
     static string TodosOsBosses()
@@ -417,10 +480,7 @@ public class Jogo : MonoBehaviour
         if (sobre) fundo = Color.Lerp(fundo, Color.white, 0.25f);
         Preencher(r, primario ? Dourado : Borda);
         Preencher(new Rect(r.x + 2, r.y + 2, r.width - 4, r.height - 4), fundo);
-        Color anterior = GUI.contentColor;
-        GUI.contentColor = primario ? new Color(0.15f, 0.10f, 0.15f) : Color.white;
-        GUI.Label(r, texto, sAcao);
-        GUI.contentColor = anterior;
+        GUI.Label(r, texto, primario ? sAcaoPrimaria : sAcao);
         return GUI.Button(r, GUIContent.none, GUIStyle.none);
     }
 
@@ -501,12 +561,5 @@ public class Jogo : MonoBehaviour
         float largura = r.width * Mathf.Clamp01(valor);
         if (largura > 0f)
             Preencher(new Rect(r.x, r.y, largura, r.height), cor);
-    }
-
-    void Faixa(float y, float h)
-    {
-        GUI.color = new Color(0f, 0f, 0f, 0.65f);
-        GUI.DrawTexture(new Rect(0, y, 1280, h), Texture2D.whiteTexture);
-        GUI.color = Color.white;
     }
 }
