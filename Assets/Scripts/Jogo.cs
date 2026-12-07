@@ -24,6 +24,10 @@ public class Jogo : MonoBehaviour
     float desde;
     bool venceuPorTempo;
     GUIStyle sTitulo, sTexto, sPequeno, sBotao, sCentro;
+    GUIStyle sRotulo, sNomeCarta, sAcao;
+    static readonly Color Dourado = new Color(1f, 0.85f, 0.45f);
+    static readonly Color Borda = new Color(0.42f, 0.32f, 0.31f);
+    static readonly Color PainelEscuro = new Color(0.09f, 0.07f, 0.12f, 0.96f);
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Auto()
@@ -236,7 +240,7 @@ public class Jogo : MonoBehaviour
     {
         if (sTitulo != null) return;
         sTitulo = new GUIStyle(GUI.skin.label) { fontSize = 54, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-        sTitulo.normal.textColor = new Color(1f, 0.85f, 0.45f);
+        sTitulo.normal.textColor = Dourado;
         sCentro = new GUIStyle(GUI.skin.label) { fontSize = 30, alignment = TextAnchor.MiddleCenter, wordWrap = true };
         sCentro.normal.textColor = Color.white;
         sTexto = new GUIStyle(GUI.skin.label) { fontSize = 22, fontStyle = FontStyle.Bold };
@@ -244,14 +248,36 @@ public class Jogo : MonoBehaviour
         sPequeno = new GUIStyle(GUI.skin.label) { fontSize = 17, wordWrap = true };
         sPequeno.normal.textColor = new Color(0.9f, 0.9f, 0.9f);
         sBotao = new GUIStyle(GUI.skin.button) { fontSize = 26, fontStyle = FontStyle.Bold };
+        sRotulo = new GUIStyle(sPequeno) { alignment = TextAnchor.MiddleCenter, padding = new RectOffset() };
+        sNomeCarta = new GUIStyle(sRotulo) { fontSize = 28, fontStyle = FontStyle.Bold };
+        sAcao = new GUIStyle(sNomeCarta) { fontSize = 21 };
     }
 
     void OnGUI()
     {
         Estilos();
-        GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(Screen.width / 1280f, Screen.height / 720f, 1f));
+        Matrix4x4 matriz = GUI.matrix;
+        try
+        {
+            if (estado == EstadoJogo.Menu)
+            {
+                float escala = Mathf.Min(Screen.width / 560f, Screen.height / 700f);
+                GUI.matrix = matriz * Matrix4x4.Scale(new Vector3(escala, escala, 1f));
+                Menu(Screen.width / escala, Screen.height / escala);
+                return;
+            }
 
-        if (estado == EstadoJogo.Menu) { Menu(); return; }
+            GUI.matrix = matriz * Matrix4x4.Scale(new Vector3(Screen.width / 1280f, Screen.height / 720f, 1f));
+            DesenharLuta();
+        }
+        finally
+        {
+            GUI.matrix = matriz;
+        }
+    }
+
+    void DesenharLuta()
+    {
         HUD();
         if (estado == EstadoJogo.Lutando && parceira != null && parceira.Chegando)
         {
@@ -315,45 +341,90 @@ public class Jogo : MonoBehaviour
         return nomes.Count < 2 ? string.Join("", nomes) : string.Join(", ", nomes.GetRange(0, nomes.Count - 1)) + " e " + nomes[nomes.Count - 1];
     }
 
-    void Menu()
+    void Menu(float largura, float altura)
     {
-        GUI.color = new Color(0f, 0f, 0f, 0.5f);      // escurece o cenário animado atrás do menu
-        GUI.DrawTexture(new Rect(0, 0, 1280, 720), Texture2D.whiteTexture);
-        GUI.color = Color.white;
-        GUI.Label(new Rect(0, 40, 1280, 70), "4ELEMENTS", sTitulo);
-        GUI.Label(new Rect(0, 105, 1280, 45), "A Lenda dos Dois Avatares", sCentro);
-        GUI.Label(new Rect(0, 165, 1280, 30), "Escolha o seu Avatar (1 / 2 ou ← →) e aperte Enter", sCentro);
+        Preencher(new Rect(0, 0, largura, altura), new Color(0.04f, 0.02f, 0.08f, 0.56f));
+        float centro = largura * 0.5f;
+        float topo = (altura - 660f) * 0.5f;
+        float larguraConteudo = Mathf.Min(largura - 40f, 710f);
+        float esquerda = centro - larguraConteudo * 0.5f;
 
-        Carta(new Rect(300, 215, 300, 330), Personagem.Marcelo, "Marcelo", "Vida 100 · equilibrado", "Marcelo");
-        Carta(new Rect(680, 215, 300, 330), Personagem.Davi, "Davi", "Vida 90 · mais rápido e pula mais alto",
-              Lutador.Quadros("Davi", "Idle_front").Length > 0 ? "Davi" : "Base");
+        GUI.Label(new Rect(esquerda, topo, larguraConteudo, 68), "4ELEMENTS", sTitulo);
+        GUI.Label(new Rect(esquerda, topo + 68, larguraConteudo, 34), "A Lenda dos Dois Avatares", sNomeCarta);
+        GUI.Label(new Rect(esquerda, topo + 116, larguraConteudo, 26), "Escolha seu avatar  ·  1 / 2 ou ← →", sRotulo);
 
-        if (GUI.Button(new Rect(490, 565, 300, 60), "INICIAR", sBotao)) IniciarFase(0);
-        GUI.Label(new Rect(140, 640, 1000, 70),
-            "A/D ou ← → andar · W/Espaço pular · J ataque 1 · K ataque 2 · L troca elemento · G Estado Avatar (barra cheia) · ESC pausa", sPequeno);
+        const float espacoCartas = 16f;
+        float larguraCarta = (larguraConteudo - espacoCartas) * 0.5f;
+        Carta(new Rect(esquerda, topo + 156, larguraCarta, 312), Personagem.Marcelo, "Marcelo",
+              "100 de vida", "Estilo equilibrado", "Marcelo", "1");
+        Carta(new Rect(centro + espacoCartas * 0.5f, topo + 156, larguraCarta, 312), Personagem.Davi, "Davi",
+              "90 de vida", "Mais rápido e pula mais alto",
+              Lutador.Quadros("Davi", "Idle_front").Length > 0 ? "Davi" : "Base", "2");
+
+        if (BotaoInterface(new Rect(centro - 140, topo + 484, 280, 52), "Iniciar  ·  Enter"))
+            IniciarFase(0);
+
+        Moldura(new Rect(esquerda, topo + 556, larguraConteudo, 96), Borda);
+        GUI.Label(new Rect(esquerda + 12, topo + 562, larguraConteudo - 24, 26),
+            "A/D ou ← →  Mover    ·    W/Espaço  Pular", sRotulo);
+        GUI.Label(new Rect(esquerda + 12, topo + 590, larguraConteudo - 24, 26),
+            "J / K  Atacar    ·    L  Trocar elemento    ·    Esc  Pausar", sRotulo);
+        GUI.Label(new Rect(esquerda + 12, topo + 618, larguraConteudo - 24, 26),
+            "G  Estado Avatar com a barra cheia", sRotulo);
     }
 
-    void Carta(Rect r, Personagem p, string nome, string desc, string skin)
+    void Carta(Rect r, Personagem p, string nome, string vida, string desc, string skin, string atalho)
     {
-        bool sel = personagem == p;
-        GUI.color = sel ? new Color(1f, 0.85f, 0.4f, 0.9f) : new Color(0f, 0f, 0f, 0.55f);
-        GUI.DrawTexture(r, Texture2D.whiteTexture);
-        GUI.color = new Color(0.08f, 0.06f, 0.12f, 0.92f);
-        GUI.DrawTexture(new Rect(r.x + 5, r.y + 5, r.width - 10, r.height - 10), Texture2D.whiteTexture);
-        GUI.color = Color.white;
+        bool selecionado = personagem == p;
+        bool sobre = r.Contains(Event.current.mousePosition);
+        Color corBorda = selecionado ? Dourado : sobre ? Color.white : Borda;
+        Moldura(r, corBorda);
+        Preencher(new Rect(r.x + 12, r.y + 12, r.width - 24, 174), new Color(0.15f, 0.10f, 0.17f));
+        GUI.Label(new Rect(r.x + 16, r.y + 16, 30, 26), atalho, sRotulo);
 
-        var q = Lutador.Quadros(skin, "Idle_front");
-        if (q.Length > 0)
+        var quadros = Lutador.Quadros(skin, "Idle_front");
+        if (quadros.Length > 0)
         {
-            var s = q[(int)(Time.unscaledTime * 7f) % q.Length];
-            // o boneco ocupa o centro do quadro de 256 px: recorta essa parte para aparecer grande
-            Rect uv = new Rect(0.25f, 0.2f, 0.5f, 0.65f);
-            GUI.DrawTextureWithTexCoords(new Rect(r.x + 50, r.y + 10, 200, 260), s.texture, uv);
+            var sprite = quadros[(int)(Time.unscaledTime * 7f) % quadros.Length];
+            // O retrato mantém a proporção do recorte original de 128 por 160 pixels.
+            GUI.DrawTextureWithTexCoords(new Rect(r.center.x - 64, r.y + 20, 128, 160),
+                sprite.texture, new Rect(0.25f, 0.25f, 0.5f, 0.625f));
         }
-        GUI.Label(new Rect(r.x, r.y + 262, r.width, 36), nome, sCentro);
-        var st = new GUIStyle(sPequeno) { alignment = TextAnchor.MiddleCenter };
-        GUI.Label(new Rect(r.x + 10, r.y + 290, r.width - 20, 30), desc, st);
+
+        GUI.Label(new Rect(r.x + 10, r.y + 192, r.width - 20, 35), nome, sNomeCarta);
+        GUI.Label(new Rect(r.x + 10, r.y + 230, r.width - 20, 24), vida, sRotulo);
+        GUI.Label(new Rect(r.x + 8, r.y + 256, r.width - 16, 23), desc, sRotulo);
+        if (selecionado)
+            GUI.Label(new Rect(r.x + 10, r.y + 280, r.width - 20, 24), "Selecionado", sRotulo);
         if (GUI.Button(r, GUIContent.none, GUIStyle.none)) personagem = p;
+    }
+
+    bool BotaoInterface(Rect r, string texto, bool primario = true)
+    {
+        bool sobre = r.Contains(Event.current.mousePosition);
+        Color fundo = primario ? Dourado : PainelEscuro;
+        if (sobre) fundo = Color.Lerp(fundo, Color.white, 0.25f);
+        Preencher(r, primario ? Dourado : Borda);
+        Preencher(new Rect(r.x + 2, r.y + 2, r.width - 4, r.height - 4), fundo);
+        Color anterior = GUI.contentColor;
+        GUI.contentColor = primario ? new Color(0.15f, 0.10f, 0.15f) : Color.white;
+        GUI.Label(r, texto, sAcao);
+        GUI.contentColor = anterior;
+        return GUI.Button(r, GUIContent.none, GUIStyle.none);
+    }
+
+    static void Moldura(Rect r, Color borda)
+    {
+        Preencher(r, borda);
+        Preencher(new Rect(r.x + 2, r.y + 2, r.width - 4, r.height - 4), PainelEscuro);
+    }
+
+    static void Preencher(Rect r, Color cor)
+    {
+        Color anterior = GUI.color;
+        GUI.color = cor;
+        GUI.DrawTexture(r, Texture2D.whiteTexture);
+        GUI.color = anterior;
     }
 
     void HUD()
