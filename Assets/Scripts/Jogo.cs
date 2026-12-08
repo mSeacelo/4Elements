@@ -56,6 +56,8 @@ public class Jogo : MonoBehaviour
             cam = c.AddComponent<Camera>();
         }
         cam.orthographic = true;
+        // sem AudioListener na cena a trilha sonora não toca
+        if (Object.FindAnyObjectByType<AudioListener>() == null) cam.gameObject.AddComponent<AudioListener>();
         cam.orthographicSize = Fases.H / (float)Fases.PPU * 0.5f;     // 4.5: mostra o cenário inteiro na altura
         cam.transform.position = new Vector3(0f, 2.5f, -10f);
         cam.transform.rotation = Quaternion.identity;
@@ -86,6 +88,8 @@ public class Jogo : MonoBehaviour
         LimparFase();
         Time.timeScale = 1f;
         estado = EstadoJogo.Menu;
+        Musica.Abafar(false);
+        Musica.Tocar("Menu");
         MostrarFundo(Elemento.Fogo);
     }
 
@@ -103,6 +107,7 @@ public class Jogo : MonoBehaviour
         Time.timeScale = 1f;
         fase = i;
         MostrarFundo(Fases.Lista[i].elemento, Fases.Lista[i].cenarioVaatu);
+        TocarMusicaDaFase(Fases.Lista[i]);
         raiz = new GameObject("Fase" + (i + 1));
 
         var gj = new GameObject("Jogador");
@@ -122,7 +127,23 @@ public class Jogo : MonoBehaviour
         Mudar(EstadoJogo.Intro);
     }
 
-    void Mudar(EstadoJogo e) { estado = e; desde = Time.unscaledTime; }
+    void Mudar(EstadoJogo e)
+    {
+        estado = e;
+        desde = Time.unscaledTime;
+        Musica.Abafar(e == EstadoJogo.Pausado);
+        if (e == EstadoJogo.Final) Musica.Tocar("Menu", 2f);
+    }
+
+    // Música da fase. Se a da forma humana não existir, já começa com a do despertar.
+    static void TocarMusicaDaFase(DadosFase f)
+    {
+        string nome = f.musica;
+        bool temDespertar = !string.IsNullOrEmpty(f.musicaDespertar);
+        if (temDespertar && (string.IsNullOrEmpty(nome) || Resources.Load<AudioClip>("Musicas/" + nome) == null))
+            nome = f.musicaDespertar;
+        Musica.Tocar(nome);
+    }
     float NoEstado { get { return Time.unscaledTime - desde; } }
 
     public void IniciarDespertar()
@@ -133,6 +154,8 @@ public class Jogo : MonoBehaviour
         foreach (var a in AtaqueArea.Ativas.ToArray()) { a.gameObject.SetActive(false); Destroy(a.gameObject); }
         Mudar(EstadoJogo.Despertar);
         TremerArena(3.4f, 0.13f);
+        var dadosFase = Fases.Lista[fase];
+        if (!string.IsNullOrEmpty(dadosFase.musicaDespertar)) Musica.Tocar(dadosFase.musicaDespertar, 2.5f);
     }
 
     public void TremerArena(float duracao, float intensidade)
