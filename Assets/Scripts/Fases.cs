@@ -7,6 +7,7 @@ public class DadosFase
     public int vida;
     public Vector2 porte = new Vector2(0.8f, 2.15f);
     public bool espiritual;
+    public bool cenarioVaatu;   // usa o cenário do espírito das trevas no lugar do cenário da nação
     public float velocidade, intervalo, chanceEspecial, multiplicadorDano;
 
     // Fase dupla: a parceira entra na luta quando a boss principal chega à metade da vida.
@@ -19,6 +20,7 @@ public class DadosFase
 
 /// As fases, na ordem em que são jogadas. Troque aqui a ordem ou o elemento de cada boss.
 /// O cenário de cada fase é o da nação do elemento do boss (CenarioAnimado).
+/// A fase de Hallison usa o cenário de Vaatu (eclipse e o símbolo do espírito das trevas).
 public static class Fases
 {
     public static readonly DadosFase[] Lista =
@@ -38,7 +40,7 @@ public static class Fases
             vida = 210, porte = new Vector2(0.78f, 2.55f), velocidade = 5.2f, intervalo = 1.5f, chanceEspecial = 0.35f, multiplicadorDano = 1.15f },
 
         new DadosFase { titulo = "Trono do Eclipse", boss = "Hallison", elemento = Elemento.Fogo,
-            vida = 240, espiritual = true, porte = new Vector2(0.83f, 2.62f), velocidade = 3.6f, intervalo = 1.3f, chanceEspecial = 0.40f, multiplicadorDano = 1.2f },
+            vida = 240, espiritual = true, cenarioVaatu = true, porte = new Vector2(0.83f, 2.62f), velocidade = 3.6f, intervalo = 1.3f, chanceEspecial = 0.40f, multiplicadorDano = 1.2f },
     };
 
     // A tela mostra 180 px de arte a 20 PPU (9 unidades de altura). O chão fica em y = 0.

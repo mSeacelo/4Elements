@@ -7,7 +7,11 @@ using UnityEngine;
 //   Agua  -> chuva (atrás e na frente), respingos, relâmpagos e mar agitado
 //   Terra -> pedras caindo do céu, impacto com poeira e detritos
 //   Ar    -> ventania: rajadas, folhas voando e nuvens correndo
+//   Vaatu -> (fase de Hallison) mundo espiritual das trevas: eclipse vermelho,
+//            símbolo de Vaatu (desenhado no código, em SimboloVaatu), espinhos negros,
+//            fendas de energia, névoa sombria e espíritos subindo em espiral
 // Uso: CenarioAnimado.Criar(Elemento.Fogo);   (chão do jogo em y = 0)
+//      CenarioAnimado.Criar(Elemento.Fogo, cam, true);   (cenário de Vaatu)
 
 public class CenarioAnimado : MonoBehaviour
 {
@@ -16,19 +20,21 @@ public class CenarioAnimado : MonoBehaviour
               OrdemEmblema = -55, OrdemFundoFx = -50, OrdemChao = -40, OrdemFlash = -30, OrdemFrente = 500;
 
     public Elemento tema;
+    public bool vaatu;
     Camera cam;
     float ppu, alturaTela, larguraTela, yBase, yTopo, t;
     int largPx;
 
-    SpriteRenderer emblema, flash, ceu;
-    Vector3 escalaEmblema;
+    SpriteRenderer emblema, flash, ceu, corona;
+    Vector3 escalaEmblema, posEmblema;
+    float proximoPulso = 2.5f, pulso;
 
     // ---------- Fogo vivo (algoritmo de propagação de calor) ----------
     Texture2D texFogo; byte[] calor; Color32[] pixFogo; Color32[] paletaFogo;
     int fogoW, fogoH; float acumFogo; uint semente = 2463534242;
 
     // ---------- Partículas (pool próprio, sem alocação por quadro) ----------
-    enum Tipo { Brasa, Chuva, Respingo, Rocha, Poeira, Detrito, Vento, Folha }
+    enum Tipo { Brasa, Chuva, Respingo, Rocha, Poeira, Detrito, Vento, Folha, Espirito, Nevoa }
     class Particula
     {
         public GameObject go; public Transform tr; public SpriteRenderer sr;
@@ -46,11 +52,12 @@ public class CenarioAnimado : MonoBehaviour
     float proximoRelampago = 3f, proximaRocha = 0.5f;
     Vector3 cameraPos0;
 
-    public static CenarioAnimado Criar(Elemento tema, Camera camera = null)
+    public static CenarioAnimado Criar(Elemento tema, Camera camera = null, bool vaatu = false)
     {
-        var go = new GameObject("Cenario_" + tema);
+        var go = new GameObject(vaatu ? "Cenario_Vaatu" : "Cenario_" + tema);
         var c = go.AddComponent<CenarioAnimado>();
         c.tema = tema;
+        c.vaatu = vaatu;
         c.cam = camera != null ? camera : Camera.main;
         c.Montar();
         return c;
@@ -77,6 +84,15 @@ public class CenarioAnimado : MonoBehaviour
         MontarMontanhas();
         MontarNuvens();
         MontarChao();
+        if (vaatu)
+        {
+            MontarEmblemaVaatu();
+            MontarFlash();
+            flash.color = new Color(0.8f, 0.05f, 0.1f, 0f);
+            for (int i = 0; i < 60; i++) NovoEspirito(true);
+            for (int i = 0; i < 26; i++) NovaNevoa(true);
+            return;
+        }
         MontarEmblema();
 
         switch (tema)
@@ -136,6 +152,7 @@ public class CenarioAnimado : MonoBehaviour
     // ------------------------------- céu ----------------------------------
     Color32[] CoresCeu()
     {
+        if (vaatu) return new[] { C(150, 26, 30), C(98, 16, 34), C(58, 10, 38), C(30, 6, 28), C(12, 3, 16) };
         switch (tema)
         {
             case Elemento.Fogo: return new[] { C(255, 150, 60), C(214, 72, 30), C(140, 30, 24), C(70, 14, 20), C(30, 6, 14) };
@@ -164,6 +181,7 @@ public class CenarioAnimado : MonoBehaviour
         var tex = NovaTextura(largPx, h);
         var px = new Color32[largPx * h];
         Color32 longe, perto;
+        if (vaatu) { MontarEspinhosVaatu(); return; }
         switch (tema)
         {
             case Elemento.Fogo: longe = C(92, 26, 26); perto = C(44, 14, 18); break;
@@ -195,6 +213,8 @@ public class CenarioAnimado : MonoBehaviour
     void MontarNuvens()
     {
         Color32 cor, sombra; float vel; int qtd;
+        if (vaatu) { cor = C(64, 14, 42, 190); sombra = C(32, 6, 26, 190); vel = 9; qtd = 5; }
+        else
         switch (tema)
         {
             case Elemento.Fogo: cor = C(70, 30, 30, 200); sombra = C(40, 16, 18, 200); vel = 6; qtd = 4; break;
@@ -231,6 +251,8 @@ public class CenarioAnimado : MonoBehaviour
         var tex = NovaTextura(largPx, h);
         var px = new Color32[largPx * h];
         Color32 a, b, borda, detalhe;
+        if (vaatu) { a = C(30, 16, 26); b = C(20, 10, 18); borda = C(210, 44, 40); detalhe = C(255, 96, 40); }
+        else
         switch (tema)
         {
             case Elemento.Fogo: a = C(46, 24, 26); b = C(30, 16, 20); borda = C(255, 120, 30); detalhe = C(240, 70, 20); break;
@@ -247,6 +269,13 @@ public class CenarioAnimado : MonoBehaviour
                 if (yy % 10 == 0 || (x + (yy / 10) * 12) % 24 == 0) c = Mistura(c, C(0, 0, 0), 0.35f); // rejunte
                 if (yy < 2) c = borda;
                 float n = Mathf.PerlinNoise(x * 0.11f, yy * 0.11f);
+                if (vaatu)
+                {   // obsidiana com fendas de energia sombria (núcleo laranja, borda vermelha)
+                    if (n > 0.70f && yy > 3) c = C(150, 20, 40);
+                    if (n > 0.75f && yy > 3) c = detalhe;
+                    px[y * largPx + x] = c;
+                    continue;
+                }
                 if (tema == Elemento.Fogo && n > 0.72f && yy > 3) c = detalhe;                 // rachaduras de lava
                 if (tema == Elemento.Agua && n > 0.70f && yy > 2 && yy < 14) c = detalhe;        // poças
                 if (tema == Elemento.Terra && n > 0.68f && yy > 3) c = detalhe;                // fendas
@@ -360,6 +389,282 @@ public class CenarioAnimado : MonoBehaviour
     {
         if (v < baseY || v > baseY + alt) return false;
         return Mathf.Abs(u - cx) < meiaLarg * (1f - (v - baseY) / alt);
+    }
+
+    // ------------------------------ Vaatu ---------------------------------
+    // Espinhos negros do mundo espiritual, com a borda iluminada pelo eclipse.
+    void MontarEspinhosVaatu()
+    {
+        int h = 100;
+        var tex = NovaTextura(largPx, h);
+        var px = new Color32[largPx * h];
+        Color32 longe = C(52, 10, 30), borda = C(120, 20, 36), perto = C(14, 4, 12), brilho = C(200, 40, 40);
+        for (int x = 0; x < largPx; x++)
+        {
+            // espinhos: dente de serra irregular sobre um relevo suave
+            float dente = 1f - Mathf.Abs(Mathf.Repeat(x + 7f * Mathf.PerlinNoise(x * 0.05f, 1f), 19f) / 9.5f - 1f);
+            float hl = 22 + 22 * Mathf.PerlinNoise(x * 0.012f + 91f, 1.3f) + 34 * Mathf.Pow(dente, 3f) * Mathf.PerlinNoise(x * 0.03f, 6.6f);
+            float dente2 = 1f - Mathf.Abs(Mathf.Repeat(x + 5f, 13f) / 6.5f - 1f);
+            float hp = 8 + 12 * Mathf.PerlinNoise(x * 0.025f + 40f, 7.7f) + 16 * Mathf.Pow(dente2, 4f) * Mathf.PerlinNoise(x * 0.06f, 3.1f);
+            for (int y = 0; y < h; y++)
+            {
+                Color32 c = new Color32(0, 0, 0, 0);
+                if (y < hl) c = y > hl - 2 ? borda : longe;
+                if (y < hp) c = y > hp - 1.5f ? brilho : perto;
+                px[y * largPx + x] = c;
+            }
+        }
+        tex.SetPixels32(px);
+        NovoRenderer("Espinhos", NovoSprite(tex, new Vector2(0.5f, 0f)), OrdemMontanha, Vector3.zero);
+    }
+
+    // Símbolo de Vaatu em pixel art (78x118), convertido da imagem enviada pelo usuário.
+    // Linhas de cima para baixo. . vazio  p preto  v vermelho  l losango laranja  c contorno  h halo
+    static readonly string[] SimboloVaatu =
+    {
+        "..............................................................................",
+        ".......................................h......................................",
+        "......................................hch.....................................",
+        ".....................................hcpch....................................",
+        "....................................hcppch....................................",
+        "....................................hcppch....................................",
+        "...................................hcppppch...................................",
+        "...................................hcpppppch..................................",
+        "..................................hcpppppppch.................................",
+        "...............................hhhcppppppppchhh...............................",
+        "............................hhhcccppppppppppccchhh............................",
+        "...hhh.................hhhhhcccppppppppppppppppccchhhhh.................hhh...",
+        "..hccchhhhhhhhhhhhhhhhhcccccpppppppppppvppppppppppccccchhhhhhhhhhhhhhhhhccch..",
+        ".hcpppcccccccccccccccccppppppppppppppppppppppppppppppppcccccccccccccccccpppch.",
+        ".hcppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppch.",
+        "..hcpppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppch.",
+        "..hcpppppppppppppppppppppvvppvppppppvvvvvvvppppppppvvpppppppppppppppppppppch..",
+        "...hcppppppccpppppppppppppvvvvppppvvvvppvvvvpppppvvvpppppppppppppcccpppppch...",
+        "....hccccppccppcccccccpppppvvppppvvvpppppppvvppppvvpppppvcccppppchhhcppcch....",
+        ".....hccpppccppchhhhhhccpppvppppvvppvvppvvppvvppppvppppcchhcpppcccccpppch.....",
+        "....hcppppchcvpch.....hcpppppppvvppvvvppvvvppvvpppppppchh..hcpppppppppch......",
+        "...hcpppcchhcppch.....hcppppppvvpppvvvppvvvpppvvppppppch....hcpppppppppch.....",
+        "..hcpppchh.hcppch.....hcppppvpvvppppvpplpvpppppvpvppppch.....hcccppppppch.....",
+        ".hcpppchh.hcppccch....hcppppvpvppvppvpllpvppvppvppppppch......hhhcpppppch.....",
+        ".hcpppccchcpppvvpchhhhcppppvppvvvvpppllllpppvvvvppvppppchhhhh..hcpppppchhh....",
+        "..hcpppppcpppcccpccccccppppvpppvvvppllllllpppvvpppvvppppccccchhcppppppcccch...",
+        "...hccpppppppccvppppppppppvvpvvpppppllpplllppppvvpvvpppppppppccppppcppppppch..",
+        "....hhcpppppppppppppppppppvvpvpppppplllpllppppppvpvvvppppppppcpppcchccccppch..",
+        ".....hcppccccccccpppppvppvvvpppvvvvppllllpppvvvppppvvppvppppppppchh.hhhhcpch..",
+        ".....hcppcpppppchcppppvvpvvvppvvppvvppllpppvvpvvppvvvppvppppcppch.....hcppch..",
+        ".....hcppppppppchcpppppppvvvpvvpppvvppllpppvpppvvpvvvpppppppcppch....hcppch...",
+        ".....hcppppcpppchhcppppppvvvppvvpvvppppppppvvpvvvpvvvppppppchcppchh.hcppch....",
+        ".....hcpppppppch..hcppppppvvvppvppppvvpppvppppvpppvvpppppppchhcppcchhcppvch...",
+        ".....hcpppcccch....hcpppppvvvvppppvvvvppvvvvpppppvvvpppppppch.hcpppchhcpvch...",
+        ".....hcppppchh.....hcppppppvvvvvvvvvvvvvvvvvvvvvvvvppppppppchhhhcpppcchcch....",
+        "......hccpppch.....hcppppppppppppppppvvvvppppppppppppppcccppccchhccpppchh.....",
+        ".......hhcpppch...hhcppcppvpppppppppppvvpppppppppppvppchhcpppppchhcpppch......",
+        "........hccppchhhhcccppccpvvvppppppppppvpppppppppvvvpch..hcppppchcppppch......",
+        ".......hcpcppchcccppppchcppvvppvvvvppppppppvvvvpppvvpch..hcccppchcpppch.......",
+        ".......hcppppccpppppppchcpppppvvvpvvvppppvvvpvvvpppppch.hcpppppchcppppch......",
+        "........hcccccpppppccch.hcpppvvpvvpvvvpppvvpvvpvvppppchhcppppppchhcpppch......",
+        ".........hhhcpppccchhh..hcpppvvpvvpvvvppvpvpvvvpvpppchhcpppcccchhcccpppch.....",
+        "...........hcppchhh.....hcpppvvpvpvvpvppvpvvpvvpvvppchcpppchhhhhcppccppch.....",
+        "...........hcpppcch.....hcpppvvppvvppvppvppvvvppvvppchcppchhh..hcppcpppch.....",
+        "............hcppppch....hcpppvvppppppvppvppppppvvvpppccpppccchh.hcppppch......",
+        "...........hcvvpppvch..hcppppvvvvvvvvvppvvvvvvvvvvpppchcpppppcchhhcpcch.......",
+        "..........hcccvccppch.hcpppppvvvvvvvvvppvvvvvvvvvpppppccpppppppcchhchh........",
+        ".........hcpppvccppchhcppppppvvppvvvvpppppvvvvpvvpppppppccvppppppchh..........",
+        ".........hcppcccppch.hcppppppvvvppppppppppppppvvvppppppchhcccccpppch..........",
+        "..........hcppppppch.hcpppppppvvvvvpvvpppvppvvvvvppppppch.hhhhccppch..........",
+        "...........hcpppcch...hcppppppvvpvvvvppppvvvvpvvvpppppch....hcvvppch..........",
+        "............hccchh.....hcpppppvvvpppppppppppppvvppppppch.....hcppch...........",
+        ".............hhh.......hcpppppvvvvvvvvpppvpvvvvvpppppch.......hcch............",
+        "........................hcppppvvppvvvppppvvvppvvppppch.........hh.............",
+        "........................hcpppppvvvppppppppppvvvvppppch........................",
+        ".........................hcppppvvvvvvvpppvvvvvvppppch.........................",
+        ".........................hcppppvvvpppppppppppvvppppch.........................",
+        ".........................hcpppppvvvvpvpppvvvvvvppppch.........................",
+        "..........................hcppppvvvvvvpppvvvvvppppvch.........................",
+        "..........................hcppppvvvpppppvppvvvppppch..........................",
+        "..........................hcpppppvvvvvpppvvvvpppppch..........................",
+        "..........................hcpppppvvvppppppvvvpppppch..........................",
+        "..........................hcvpppvvvvvvppvvvvvpvpppch..........................",
+        "...........................hcppvvvvvvvppvvvvvvvpppch..........................",
+        "...........................hcppvpvvvvvppvvvpvppppvch..........................",
+        "...........................hcpppppvpvvppvvpvvppppch...........................",
+        "...........................hcpppppvppvppvppvvppppch...........................",
+        "...........................hcppppvvvppppppvvvppppch...........................",
+        "...........................hcppppppvvppppvvvpppppch...........................",
+        "............................hcppppppvppppvpppppppch...........................",
+        "............................hcpppppvvvpppvvpppppch............................",
+        "............................hcpppppvvvppvvvpppppch............................",
+        "............................hcppppppvvppvvvpppppch............................",
+        ".............................hcpppppvvppvvppppppch............................",
+        ".............................hcppppppvppvppppppch.............................",
+        ".............................hcppppppvppvppppppch.............................",
+        "..............................hcpppppvppvpppppvch.............................",
+        "..............................hcppppppppppppppch..............................",
+        "..............................hcppppppppppppppch..............................",
+        "...............................hcpppppppppppppch..............................",
+        "...............................hcppppppppppppch...............................",
+        "...............................hcppppppppppppch...............................",
+        "...............................hcpppppppppppch................................",
+        "...............................hcpppppppppppch................................",
+        "............................hhhhcppppppppppch.................................",
+        "...........................hcccccpppppppppch................hhhhhhh...........",
+        "..........................hcppppcpppppppppch...............hccccccchh.........",
+        ".........................hcppppppppppppppch...............hcpppppppcchh.......",
+        "........................hcppppppppppppppch.....hhhhhhh...hcppppppppppcch......",
+        ".......................hcppppcppppppppppch...hhccccccchh.hcpppccpppppppch.....",
+        "........hhhh..........hcppppchccpppppppch...hccpppppppcchcpppchhccccppppch....",
+        ".......hcccchh........hcpppch.hcpppppppch..hcpppppppppppccpppcccccchcppppch...",
+        "......hcppppcchh.....hcpppch..hcpppppppch.hcpppppppppppppppppcpppppchcpppch...",
+        ".....hcpppppppcchhhhhcppppch..hcppppppppchcppppcccccccccpppppcppppppcccpppch..",
+        ".....hcpppppppppcccccppppch...hcpppppppppcppppchhhhhhhhhccppppppccppppcpppch..",
+        ".....hcpppcccpppppppppppch...hcpppppppppppcppppch.......hcpppppppppppppcppch..",
+        ".....hcpppchhccppppppppch....hcppppppcpppppcppppch......hcpppcpppppppppcppch..",
+        "......hcppch.hhccpppppch.....hcppppppccppppppppppch....hcvpppcppccccvpccppch..",
+        "......hcpppch..hhccccch......hcppppppchcpppppppppch.....hcpppccpppcccccpppch..",
+        "......hcpppch....hhhhh......hcpppppppchhcpppppppch......hcppppccppppppppppch..",
+        ".......hcppch....hhccch.....hcpppppppch.hcccppcch........hcppppccccppppppch...",
+        ".......hcpppch..hccvppch....hcppppppppch.hhhcchh..........hcppppchhcccccch....",
+        "........hcpppchhcppppppch...hcppppppppch....hh............hcpppppchhhhhhh.....",
+        ".........hcppchhcppcccppch..hcpppppppppch..................hcppppch...........",
+        ".........hcpppchhcpccppch....hcpppppppppch................hcpppppch...........",
+        "..........hcpppchhcccppch....hcppppppppppch............hhhccppppppch..........",
+        "...........hcpppcccpppch......hcppppppppppch........hhhcccppppppppch..........",
+        "............hccppppppch.......hcppppppppppcchh..hhhhcccppppppppppch...........",
+        ".............hhcpppcch.........hcppppppppppvcchhccccpppppppppppppch...........",
+        "...............hccchh...........hccpppppppppppccvpppppppppppppppch............",
+        "................hhh..............hhcpppppppppppppppppppppppppppch.............",
+        "...................................hcpppppppppppppppppppppppppch..............",
+        "....................................hcppppppppppppppppppppppcch...............",
+        ".....................................hccpppppppppppppppppccchh................",
+        "......................................hhccpppppppppppcccchhh..................",
+        "........................................hhccccccccccchhhh.....................",
+        "..........................................hhhhhhhhhhh.........................",
+        ".............................................................................."
+    };
+
+    Texture2D TexturaSimboloVaatu()
+    {
+        int h = SimboloVaatu.Length, w = SimboloVaatu[0].Length;
+        var tex = NovaTextura(w, h);
+        var px = new Color32[w * h];
+        for (int y = 0; y < h; y++)
+        {
+            string linha = SimboloVaatu[h - 1 - y];
+            for (int x = 0; x < w; x++)
+            {
+                Color32 c;
+                switch (linha[x])
+                {
+                    case 'p': c = C(22, 12, 16); break;
+                    case 'v': c = C(196, 54, 40); break;
+                    case 'l': c = C(255, 176, 72); break;
+                    case 'c': c = C(255, 110, 40, 200); break;
+                    case 'h': c = C(190, 30, 30, 80); break;
+                    default: c = new Color32(0, 0, 0, 0); break;
+                }
+                px[y * w + x] = c;
+            }
+        }
+        tex.SetPixels32(px);
+        return tex;
+    }
+
+    // Eclipse vermelho com o símbolo de Vaatu à frente.
+    void MontarEmblemaVaatu()
+    {
+        float chao = Mathf.Max(0f, yBase);
+        float yC = Mathf.Lerp(chao, yTopo, 0.44f);
+
+        var texSimb = TexturaSimboloVaatu();
+        float altSimb = texSimb.height;
+        // o eclipse fica atrás da "cabeça" do símbolo (o losango laranja)
+        float yEclipse = yC + Px(altSimb * 0.5f - altSimb * 0.23f);
+
+        const int R = 30, Cor = 16, N = (R + Cor) * 2;
+        var tc = NovaTextura(N, N);
+        var pc = new Color32[N * N];
+        var td = NovaTextura(N, N);
+        var pd = new Color32[N * N];
+        for (int y = 0; y < N; y++)
+            for (int x = 0; x < N; x++)
+            {
+                float dx = x + 0.5f - N / 2f, dy = y + 0.5f - N / 2f;
+                float r = Mathf.Sqrt(dx * dx + dy * dy), ang = Mathf.Atan2(dy, dx);
+                Color32 c = new Color32(0, 0, 0, 0), d = new Color32(0, 0, 0, 0);
+                if (r < R) d = r > R - 3 ? C(84, 10, 24) : (r > R - 7 && Bayer(x, y) > 0.5f ? C(58, 8, 22) : C(34, 4, 16));
+                if (r >= R - 1)
+                {
+                    float k = (r - R + 1) / Cor;
+                    float raio = 0.5f + 0.5f * Mathf.Sin(ang * 7f) * Mathf.Sin(ang * 3f + 1.3f);
+                    float lim = 0.3f + 0.7f * raio * (0.6f + 0.4f * Mathf.PerlinNoise(Mathf.Cos(ang) * 1.5f + 5f, Mathf.Sin(ang) * 1.5f + 5f));
+                    if (k < lim)
+                    {
+                        float q = k / lim + (Bayer(x, y) - 0.5f) * 0.25f;
+                        c = q < 0.15f ? C(255, 210, 130) : q < 0.4f ? C(255, 112, 40) : q < 0.7f ? C(200, 36, 30) : C(110, 14, 34, 180);
+                    }
+                }
+                pc[y * N + x] = c; pd[y * N + x] = d;
+            }
+        tc.SetPixels32(pc); td.SetPixels32(pd);
+        corona = NovoRenderer("Eclipse_Corona", NovoSprite(tc, new Vector2(0.5f, 0.5f)), OrdemEmblema - 2, new Vector3(0, yEclipse, 0));
+        NovoRenderer("Eclipse_Disco", NovoSprite(td, new Vector2(0.5f, 0.5f)), OrdemEmblema - 1, new Vector3(0, yEclipse, 0));
+
+        var sp = NovoSprite(texSimb, new Vector2(0.5f, 0.5f));
+        posEmblema = new Vector3(0, yC, 0);
+        emblema = NovoRenderer("Emblema_Vaatu", sp, OrdemEmblema, posEmblema);
+        escalaEmblema = Vector3.one;
+    }
+
+    void NovoEspirito(bool espalhar)
+    {
+        var p = Pegar(Tipo.Espirito, spPixel, OrdemFundoFx);
+        float y = espalhar ? Random.Range(0f, yTopo) : Random.Range(-Px(4), Px(10));
+        p.tr.localPosition = new Vector3(XAleatorio(), y, 0);
+        p.vel = new Vector2(0, Px(Random.Range(10f, 26f)));
+        p.vidaMax = p.vida = Random.Range(4f, 7f);
+        p.escala = Random.value < 0.25f ? 2f : 1f;
+        p.giro = Random.Range(6f, 16f);                 // raio da espiral (px)
+        float s = Random.value;
+        p.sr.color = s < 0.4f ? new Color(0.55f, 0.15f, 0.6f) : s < 0.8f ? new Color(0.9f, 0.15f, 0.2f) : new Color(1f, 0.55f, 0.2f);
+    }
+
+    void NovaNevoa(bool espalhar)
+    {
+        var p = Pegar(Tipo.Nevoa, spPoeira, OrdemFundoFx + 2);
+        p.tr.localPosition = new Vector3(XAleatorio(), Px(Random.Range(0f, 14f)), 0);
+        p.vel = new Vector2(Px(Random.Range(-8f, 8f)), Px(Random.Range(2f, 6f)));
+        p.vidaMax = Random.Range(3f, 6f);
+        p.vida = espalhar ? Random.Range(0.3f, p.vidaMax) : p.vidaMax;
+        p.escala = Random.Range(3f, 6f);
+        p.sr.color = Random.value < 0.5f ? new Color(0.12f, 0.03f, 0.12f, 0.6f) : new Color(0.3f, 0.05f, 0.15f, 0.5f);
+    }
+
+    void AtualizarVaatu(float dt)
+    {
+        // batida de coração do espírito das trevas: pulso duplo vermelho
+        proximoPulso -= dt;
+        if (proximoPulso <= 0f) { proximoPulso = Random.Range(5f, 8f); pulso = 1f; }
+        pulso = Mathf.Max(0f, pulso - dt * 0.9f);
+        float batida = pulso > 0f ? Mathf.Max(0f, Mathf.Sin((1f - pulso) * Mathf.PI * 4f)) * pulso : 0f;
+        if (flash != null) flash.color = new Color(0.8f, 0.05f, 0.1f, 0.22f * batida);
+
+        if (corona != null)
+        {
+            corona.transform.localRotation = Quaternion.Euler(0, 0, t * 6f);
+            float cs = 1f + 0.04f * Mathf.Sin(t * 1.3f) + 0.12f * batida;
+            corona.transform.localScale = new Vector3(cs, cs, 1f);
+            float b = 0.8f + 0.2f * Mathf.PerlinNoise(t * 2f, 3f);
+            corona.color = new Color(b, b, b, 1f);
+        }
+        if (emblema != null)
+        {
+            float flutua = Mathf.Sin(t * 0.9f) * Px(2f);
+            emblema.transform.localPosition = posEmblema + new Vector3(0, flutua, 0);
+            emblema.transform.localScale = escalaEmblema * (1f + 0.015f * Mathf.Sin(t * 1.6f) + 0.05f * batida);
+            float br = 0.82f + 0.12f * Mathf.Sin(t * 2.1f) + 0.3f * batida;
+            emblema.color = new Color(Mathf.Min(1f, br), Mathf.Min(1f, br * 0.95f), Mathf.Min(1f, br * 0.95f), 1f);
+        }
+        ceu.color = Color.Lerp(Color.white, new Color(1.5f, 1.1f, 1.1f), batida * 0.6f);
     }
 
     // ----------------------------- fogo vivo ------------------------------
@@ -627,7 +932,7 @@ public class CenarioAnimado : MonoBehaviour
         transform.position = pos;
 
         // emblema "respirando"
-        if (emblema != null)
+        if (emblema != null && !vaatu)
         {
             float p = 1f + 0.025f * Mathf.Sin(t * 1.6f);
             emblema.transform.localScale = escalaEmblema * p;
@@ -653,6 +958,8 @@ public class CenarioAnimado : MonoBehaviour
             r.tr.localPosition = lp;
         }
 
+        if (vaatu) AtualizarVaatu(dt);
+        else
         switch (tema)
         {
             case Elemento.Fogo:
@@ -763,6 +1070,26 @@ public class CenarioAnimado : MonoBehaviour
                     lp.y += Mathf.Sin(t * 4f + p.fase) * Px(14f) * dt;
                     if (lp.x < -meiaLarg - Px(40)) { bool f = p.sr.sortingOrder == OrdemFrente; Soltar(p); NovoVento(f, false); continue; }
                     break;
+
+                case Tipo.Espirito:
+                    p.vida -= dt;
+                    lp.y += p.vel.y * dt;
+                    lp.x += Mathf.Cos(t * 2.2f + p.fase) * Px(p.giro) * 2.2f * dt;   // espiral
+                    p.tr.localScale = Vector3.one * p.escala;
+                    SetAlfa(p, Mathf.Clamp01(Mathf.Min(p.vida, p.vidaMax - p.vida)) * (Mathf.PerlinNoise(t * 6f, p.fase) > 0.35f ? 0.9f : 0.35f));
+                    if (p.vida <= 0 || lp.y > yTopo) { Soltar(p); NovoEspirito(false); continue; }
+                    break;
+
+                case Tipo.Nevoa:
+                {
+                    p.vida -= dt;
+                    lp += (Vector3)(p.vel * dt);
+                    float k = 1f - p.vida / p.vidaMax;
+                    p.tr.localScale = Vector3.one * p.escala * (1f + k);
+                    var cn = p.sr.color; cn.a = 0.55f * Mathf.Sin(k * Mathf.PI); p.sr.color = cn;
+                    if (p.vida <= 0) { Soltar(p); NovaNevoa(false); continue; }
+                    break;
+                }
 
                 case Tipo.Folha:
                     lp += (Vector3)(p.vel * dt);

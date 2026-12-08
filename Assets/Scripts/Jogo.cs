@@ -64,7 +64,7 @@ public class Jogo : MonoBehaviour
     }
 
     /// Cenário animado da nação do elemento (fogo vivo, chuva, pedras caindo ou ventania).
-    void MostrarFundo(Elemento tema)
+    void MostrarFundo(Elemento tema, bool vaatu = false)
     {
         if (cenario != null) Destroy(cenario.gameObject);
         bool ultima = estado != EstadoJogo.Menu && fase == Fases.Lista.Length - 1;
@@ -73,7 +73,7 @@ public class Jogo : MonoBehaviour
         cam.transform.position = new Vector3(0, 2.5f, -10f);
         intensidadeTremor = 0;
         tremorAte = 0;
-        cenario = CenarioAnimado.Criar(tema, cam);
+        cenario = CenarioAnimado.Criar(tema, cam, vaatu);
         cenario.transform.SetParent(transform, true);
         float meiaLargura = cam.orthographicSize * cam.aspect;
         Lutador.LimiteArena = Mathf.Min(7.4f, meiaLargura - 0.3f);
@@ -102,7 +102,7 @@ public class Jogo : MonoBehaviour
         LimparFase();
         Time.timeScale = 1f;
         fase = i;
-        MostrarFundo(Fases.Lista[i].elemento);
+        MostrarFundo(Fases.Lista[i].elemento, Fases.Lista[i].cenarioVaatu);
         raiz = new GameObject("Fase" + (i + 1));
 
         var gj = new GameObject("Jogador");
@@ -150,7 +150,7 @@ public class Jogo : MonoBehaviour
             cam.orthographicSize = Mathf.Max(4.5f, (Lutador.LimiteArena + 0.5f) / aspectoArena);
             cam.transform.position = new Vector3(0, 2.5f, -10f);
             if (cenario != null) Destroy(cenario.gameObject);
-            cenario = CenarioAnimado.Criar(Fases.Lista[fase].elemento, cam);
+            cenario = CenarioAnimado.Criar(Fases.Lista[fase].elemento, cam, Fases.Lista[fase].cenarioVaatu);
             cenario.transform.SetParent(transform, true);
         }
         if (Time.time >= tremorAte) intensidadeTremor = 0f;
