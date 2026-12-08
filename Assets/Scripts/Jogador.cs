@@ -70,7 +70,7 @@ public class Jogador : Lutador
     {
         base.Update();
         if (Morto) { if (AvatarAtivo) DesligarAvatar(); return; }
-        if (AvatarAtivo && (Jogo.Inst == null || !Jogo.Inst.EmDespertar)) AtualizarAvatar();
+        if (AvatarAtivo && (posicaoVersus == 0 || Jogo.Rodando) && (Jogo.Inst == null || !Jogo.Inst.EmDespertar)) AtualizarAvatar();
         if (!Jogo.Rodando) { if (NoChao) Mover(0f); return; }
         Controles();
     }

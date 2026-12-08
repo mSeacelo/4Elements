@@ -1,10 +1,10 @@
 using UnityEngine;
 
-public enum EstadoJogo { Menu, Intro, Lutando, Pausado, VitoriaFase, Derrota, Final, Despertar }
+public enum EstadoJogo { Menu, Intro, Lutando, Pausado, VitoriaFase, Derrota, Final, Despertar, VersusPreparacao, VersusFimDoRound, VersusResultado }
 
 /// Controla o jogo inteiro: menu, as lutas, HUD e telas de vitória/derrota.
 /// Se monta sozinho ao dar Play em QUALQUER cena (não precisa montar nada no editor).
-public class Jogo : MonoBehaviour
+public partial class Jogo : MonoBehaviour
 {
     public static Jogo Inst { get; private set; }
     public static bool Rodando { get { return Inst != null && Inst.estado == EstadoJogo.Lutando; } }
@@ -86,6 +86,7 @@ public class Jogo : MonoBehaviour
     void IrParaMenu()
     {
         LimparFase();
+        versus = null;
         Time.timeScale = 1f;
         estado = EstadoJogo.Menu;
         Musica.Abafar(false);
@@ -95,10 +96,25 @@ public class Jogo : MonoBehaviour
 
     void LimparFase()
     {
-        if (raiz != null) Destroy(raiz);
-        foreach (var p in Projetil.Ativos.ToArray()) if (p) Destroy(p.gameObject);
-        foreach (var a in AtaqueArea.Ativas.ToArray()) if (a) Destroy(a.gameObject);
-        jogador = null; boss = null; parceira = null;
+        if (raiz != null)
+        {
+            if (versus != null) raiz.SetActive(false);
+            Destroy(raiz);
+        }
+        LimparEfeitosDeCombate();
+        jogador = null; jogador2 = null; boss = null; parceira = null;
+    }
+
+    void LimparEfeitosDeCombate()
+    {
+        foreach (var p in Projetil.Ativos.ToArray()) if (p) RemoverEfeito(p.gameObject);
+        foreach (var a in AtaqueArea.Ativas.ToArray()) if (a) RemoverEfeito(a.gameObject);
+    }
+
+    void RemoverEfeito(GameObject objeto)
+    {
+        if (versus != null) objeto.SetActive(false);
+        Destroy(objeto);
     }
 
     void IniciarFase(int i)
@@ -176,14 +192,21 @@ public class Jogo : MonoBehaviour
             cenario = CenarioAnimado.Criar(Fases.Lista[fase].elemento, cam, Fases.Lista[fase].cenarioVaatu);
             cenario.transform.SetParent(transform, true);
         }
+        Vector2 centroCamera = new Vector2(0f, 2.5f);
+        if (jogador2 != null)
+        {
+            if (estado == EstadoJogo.Lutando) AtualizarRoundVersus();
+            centroCamera = AtualizarCameraVersus();
+        }
         if (Time.time >= tremorAte) intensidadeTremor = 0f;
         float forca = intensidadeTremor * Mathf.Clamp01((tremorAte - Time.time) * 6f);
         float t = Time.time;
-        cam.transform.position = new Vector3(Mathf.Sin(t * 66f) * forca, 2.5f + Mathf.Sin(t * 81f) * forca * 0.7f, -10f);
+        cam.transform.position = new Vector3(centroCamera.x + Mathf.Sin(t * 66f) * forca, centroCamera.y + Mathf.Sin(t * 81f) * forca * 0.7f, -10f);
     }
 
     void Update()
     {
+        if (versus != null) { AtualizarVersus(); return; }
         switch (estado)
         {
             case EstadoJogo.Menu:
@@ -288,20 +311,32 @@ public class Jogo : MonoBehaviour
         Separar(parceira);
     }
 
-    /// Impede que o jogador e uma boss fiquem um dentro do outro.
-    void Separar(Boss boss)
+    /// Mantém lutadores em lados distintos quando colidem no chão.
+    void Separar(Boss inimigo) => Separar(jogador, inimigo);
+
+    static void Separar(Lutador primeiro, Lutador segundo, bool ajustarCantos = false)
     {
-        if (jogador == null || boss == null || jogador.Morto || boss.Morto) return;
-        Vector3 a = jogador.transform.position, b = boss.transform.position;
-        float min = (jogador.tamanho.x + boss.tamanho.x) * 0.5f;
+        if (primeiro == null || segundo == null || primeiro.Morto || segundo.Morto) return;
+        Vector3 a = primeiro.transform.position, b = segundo.transform.position;
+        float min = (primeiro.tamanho.x + segundo.tamanho.x) * 0.5f;
         float dx = b.x - a.x;
         if (Mathf.Abs(dx) >= min || Mathf.Abs(b.y - a.y) > 1.2f) return;
         float s = dx >= 0f ? 1f : -1f;
-        if (dx == 0f) s = jogador.Direcao;
+        if (dx == 0f) s = primeiro.Direcao;
         float empurra = (min - Mathf.Abs(dx)) * 0.5f;
-        float lim = Lutador.LimiteArena - min * 0.5f;
-        jogador.transform.position = new Vector3(Mathf.Clamp(a.x - s * empurra, -lim, lim), a.y, a.z);
-        boss.transform.position = new Vector3(Mathf.Clamp(b.x + s * empurra, -lim, lim), b.y, b.z);
+        float margem1 = ajustarCantos ? primeiro.tamanho.x : min;
+        float margem2 = ajustarCantos ? segundo.tamanho.x : min;
+        float lim1 = Lutador.LimiteArena - margem1 * 0.5f;
+        float lim2 = Lutador.LimiteArena - margem2 * 0.5f;
+        float x1 = Mathf.Clamp(a.x - s * empurra, -lim1, lim1);
+        float x2 = Mathf.Clamp(b.x + s * empurra, -lim2, lim2);
+        if (ajustarCantos)
+        {
+            x2 = Mathf.Clamp(x2 + s * Mathf.Max(0f, min - s * (x2 - x1)), -lim2, lim2);
+            x1 = Mathf.Clamp(x1 - s * Mathf.Max(0f, min - s * (x2 - x1)), -lim1, lim1);
+        }
+        primeiro.transform.position = new Vector3(x1, a.y, a.z);
+        segundo.transform.position = new Vector3(x2, b.y, b.z);
     }
 
     // ---------------- interface IMGUI ----------------
