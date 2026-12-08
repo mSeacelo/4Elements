@@ -12,21 +12,58 @@ public class Jogador : Lutador
     public float barraMax = 80f;          // enche cerca de 1,7x mais devagar que antes (era 60)
     public float duracaoAvatar = 10f;
     public bool AvatarAtivo { get; private set; }
+    public Jogador AdversarioLocal { get; set; }
+
+    struct Comandos
+    {
+        public readonly Tecla esquerda, direita, pulo, leve, pesado, troca, avatar;
+
+        public Comandos(Tecla esquerda, Tecla direita, Tecla pulo, Tecla leve, Tecla pesado, Tecla troca, Tecla avatar)
+        {
+            this.esquerda = esquerda; this.direita = direita; this.pulo = pulo;
+            this.leve = leve; this.pesado = pesado; this.troca = troca; this.avatar = avatar;
+        }
+    }
+
+    static readonly Comandos Historia = new Comandos(Tecla.A, Tecla.D, Tecla.W, Tecla.L, Tecla.P, Tecla.E, Tecla.G);
+    static readonly Comandos Esquerda = new Comandos(Tecla.A, Tecla.D, Tecla.W, Tecla.Q, Tecla.E, Tecla.R, Tecla.F);
+    static readonly Comandos Direita = new Comandos(Tecla.Esquerda, Tecla.Direita, Tecla.Cima, Tecla.J, Tecla.K, Tecla.L, Tecla.Cedilha);
+
+    Comandos comandos = Historia;
+    int posicaoVersus;
+
+    public static int VidaInicial(Personagem p) => p == Personagem.Marcelo ? 100 : 90;
+    public static float VelocidadeInicial(Personagem p) => p == Personagem.Marcelo ? 4.25f : 5.65f;
+    public static float SaltoInicial(Personagem p) => p == Personagem.Marcelo ? 10f : 11f;
 
     protected override bool ResisteRecuo { get { return AvatarAtivo; } }
+    protected override float DuracaoCongelamento => 0.2f;
     protected override float InvulAposDano { get { return 0.6f; } }
     protected override int ModificarDano(int d) { return AvatarAtivo ? d / 2 : d; }
 
     public void Iniciar(Personagem p)
     {
         personagem = p;
-        time = 0;
+        time = posicaoVersus == 0 ? 0 : posicaoVersus + 1;
         usa4Elementos = true;
         elemento = Elemento.Ar;
-        if (p == Personagem.Marcelo) { nome = "Marcelo"; vidaMax = 100; tamanho = new Vector2(0.9f, 2.45f); velocidade = 4.25f; forcaPulo = 10f; }
-        else                         { nome = "Davi";    vidaMax = 90; tamanho = new Vector2(0.7f, 1.95f); velocidade = 5.65f; forcaPulo = 11f; }
-        // usa Resources/Personagens/<Nome> se existir; senão, o boneco padrão (Davi, por enquanto)
+        nome = p.ToString();
+        vidaMax = VidaInicial(p);
+        tamanho = p == Personagem.Marcelo ? new Vector2(0.9f, 2.45f) : new Vector2(0.7f, 1.95f);
+        velocidade = VelocidadeInicial(p);
+        forcaPulo = SaltoInicial(p);
         Montar(Quadros(nome, "Idle_side_right").Length > 0 ? nome : "Base", Color.white, 10);
+    }
+
+    public void IniciarVersus(Personagem p, int lado)
+    {
+        posicaoVersus = lado;
+        comandos = lado == 1 ? Esquerda : Direita;
+        Direcao = lado == 1 ? 1 : -1;
+        // Regras de energia do duelo, iguais para os dois lados.
+        barraMax = 45f;
+        duracaoAvatar = 7f;
+        Iniciar(p);
     }
 
     protected override void Update()
@@ -40,21 +77,22 @@ public class Jogador : Lutador
 
     void Controles()
     {
-        float x = 0f;
-        if (Teclado.Segurando(Tecla.Esquerda) || Teclado.Segurando(Tecla.A)) x -= 1f;
-        if (Teclado.Segurando(Tecla.Direita) || Teclado.Segurando(Tecla.D)) x += 1f;
+        bool historia = posicaoVersus == 0;
+        bool esquerda = Teclado.Segurando(comandos.esquerda) || (historia && Teclado.Segurando(Tecla.Esquerda));
+        bool direita = Teclado.Segurando(comandos.direita) || (historia && Teclado.Segurando(Tecla.Direita));
+        int x = (direita ? 1 : 0) - (esquerda ? 1 : 0);
         Mover(x);
 
-        // olha para onde anda; parado, encara o boss
-        var b = Jogo.Inst != null ? Jogo.Inst.BossMaisPerto(transform.position.x) : null;
-        if (x != 0f) Olhar((int)x);
-        else if (b != null && !b.Morto) Olhar(b.transform.position.x >= transform.position.x ? 1 : -1);
+        Lutador alvo = historia ? Jogo.Inst.BossMaisPerto(transform.position.x) : AdversarioLocal;
+        if (x != 0) Olhar(x);
+        else if (alvo != null && !alvo.Morto) Olhar(alvo.transform.position.x >= transform.position.x ? 1 : -1);
 
-        if (Teclado.Apertou(Tecla.W) || Teclado.Apertou(Tecla.Cima) || Teclado.Apertou(Tecla.Espaco)) Pular();
-        if (Teclado.Apertou(Tecla.E) && !EmAtaque) elemento = (Elemento)(((int)elemento + 1) % 4);
-        if (Teclado.Apertou(Tecla.G) && !AvatarAtivo && barraEspiritual >= barraMax) LigarAvatar();
-        if (Teclado.Apertou(Tecla.P)) Atacar(true);
-        else if (Teclado.Apertou(Tecla.L)) Atacar(false);
+        if (Teclado.Apertou(comandos.pulo) || (historia && (Teclado.Apertou(Tecla.Cima) || Teclado.Apertou(Tecla.Espaco)))) Pular();
+        if (Teclado.Apertou(comandos.troca) && !EmAtaque) elemento = (Elemento)(((int)elemento + 1) % 4);
+        bool ativar = Teclado.Apertou(comandos.avatar) || (posicaoVersus == 2 && Teclado.Apertou(Tecla.ShiftDireito));
+        if (ativar && !AvatarAtivo && barraEspiritual >= barraMax) LigarAvatar();
+        if (Teclado.Apertou(comandos.pesado)) Atacar(true);
+        else if (Teclado.Apertou(comandos.leve)) Atacar(false);
     }
 
     void Atacar(bool pesado)

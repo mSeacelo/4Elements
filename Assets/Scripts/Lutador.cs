@@ -61,6 +61,7 @@ public class Lutador : MonoBehaviour
 
     protected virtual bool ResisteRecuo { get { return false; } }
     protected virtual float MultRecuo { get { return 1f; } }
+    protected virtual float DuracaoCongelamento => time == 0 ? 0.2f : 0.4f;
     protected virtual float InvulAposDano { get { return 0f; } }
     protected virtual int ModificarDano(int d) { return d; }
     public virtual void AoAcertar(int dano) { }
@@ -247,7 +248,7 @@ public class Lutador : MonoBehaviour
         if (vida == 0) animT = 0f;
         piscarAte = Time.time + 0.15f;
         invulneravelAte = Time.time + InvulAposDano;
-        if (e == Elemento.Agua) congeladoAte = Time.time + (time == 0 ? 0.2f : 0.4f);   // congelamento curto
+        if (e == Elemento.Agua) congeladoAte = Time.time + DuracaoCongelamento;   // congelamento curto
         if (e == Elemento.Ar) forca *= 1.6f;
         if (!ResisteRecuo && forca != Vector2.zero)
         {
