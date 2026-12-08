@@ -383,6 +383,11 @@ public partial class Jogo : MonoBehaviour
                 return;
             }
 
+            if (versus != null)
+            {
+                DesenharVersus(largura, altura);
+                return;
+            }
             HUD(largura);
             DesenharTelasDaLuta(largura, altura);
         }
@@ -555,8 +560,12 @@ public partial class Jogo : MonoBehaviour
               "90 de vida", "Baixo e ágil",
               Lutador.Quadros("Davi", "Idle_front").Length > 0 ? "Davi" : "Base", "2");
 
-        if (BotaoInterface(new Rect(centro - 140, topo + 484, 280, 52), "Iniciar  ·  Enter"))
+        float larguraBotoes = Mathf.Min(larguraConteudo, 560f);
+        float inicioBotoes = centro - larguraBotoes * 0.5f;
+        if (BotaoInterface(new Rect(inicioBotoes, topo + 484, 190, 52), "História · Enter"))
             IniciarFase(0);
+        if (BotaoInterface(new Rect(inicioBotoes + 200, topo + 484, larguraBotoes - 200, 52), "Versus Local — 2 Jogadores", false))
+            AbrirVersus();
 
         Moldura(new Rect(esquerda, topo + 556, larguraConteudo, 96), Borda);
         GUI.Label(new Rect(esquerda + 12, topo + 562, larguraConteudo - 24, 26),

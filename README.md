@@ -47,3 +47,20 @@ Cada afinidade gira de forma independente entre as três variações de cada tec
 - Yuri usa Ar, Everton Terra, Emerson Água, e Clara e Duda Fogo. Duda entra à metade da vida de Clara e inicia o dueto antes da erupção marcada no chão.
 - Os protagonistas mantêm o ciclo dos quatro elementos e a rajada conjunta durante o Estado Avatar. O brilho nos olhos, a esfera de ar e as órbitas dos quatro elementos acompanham a pose atual.
 - Hallison usa os quatro elementos em forma humana. Ao atingir metade da vida, a luta é interrompida durante o despertar de Vaatu e depois retomada com a vida restante. A forma espiritual usa Rajada do Caos, Ruptura Espiritual, Tentáculos de Vaatu, Pulso Sombrio e Colapso Elemental.
+
+## Versus Local
+
+Selecione **Versus Local — 2 Jogadores** no menu. Na preparação, troque os personagens entre os dois lados com **1** ou **2** e percorra as cinco arenas com **←/→**. **Enter** começa a partida.
+
+| Ação | Jogador 1 | Jogador 2 |
+| --- | --- | --- |
+| Mover | A / D | ← / → |
+| Pular | W | ↑ |
+| Ataque leve | Q | J |
+| Ataque pesado | E | K |
+| Trocar elemento | R | L |
+| Estado Avatar | F | Ç / ; ou Shift direito |
+
+**Esc** pausa para ambos. Cada jogador usa as 24 variações de golpes e carrega sua própria barra de 45 pontos ao causar ou receber dano. Cheia, a barra libera o Estado Avatar por até 7 segundos. Os dois podem ativá-lo ao mesmo tempo.
+
+A partida termina quando um lado vence dois rounds de 90 segundos. No tempo esgotado, vale a porcentagem de vida restante. Empates abrem um novo round sem alterar o placar. Cada round reinicia vidas, energia e efeitos temporários. A tela final oferece revanche, seleção de personagens e retorno ao menu.
