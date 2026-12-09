@@ -1,4 +1,4 @@
-# 4Elements: A Lenda dos Dois Avatares — jogo de luta (Unity 2D) TRABALHO EM DESENVOLVIMENTO
+# 4Elements: A Lenda dos Dois Avatares — jogo de luta (Unity 2D) 
 
 ## PLAY
 
