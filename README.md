@@ -1,10 +1,12 @@
 # 4Elements: A Lenda dos Dois Avatares — jogo de luta (Unity 2D) TRABALHO EM DESENVOLVIMENTO
 
-## Como rodar
+## PLAY
 
-1. Crie um projeto novo na Unity (template **2D** ou **Universal 2D**).
-2. Copie o conteúdo de `Assets/` deste pacote para a pasta `Assets/` do projeto (pastas `Scripts`, `Resources` e `Editor`).
-3. Espere a Unity importar e aperte **Play** em qualquer cena (a SampleScene serve).
+<div align="center">
+  <a href="https://mseacelo.github.io/4Elements/" target="_blank">
+    <img src="play-button.svg" alt="Jogar 4Elements no navegador" width="460" />
+  </a>
+</div>
 
 ## Fluxo
 
